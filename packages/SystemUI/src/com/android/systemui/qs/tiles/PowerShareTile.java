@@ -61,6 +61,12 @@ public class PowerShareTile extends QSTileImpl<BooleanState>
     private Notification mNotification;
     private static final String CHANNEL_ID = TILE_SPEC;
     private static final int NOTIFICATION_ID = 273298;
+    private static final long STATE_POLL_INTERVAL_MS = 1000;
+
+    // The hardware may stop on its own (timeout, unsupported USB port, full or missing receiver)
+    // and the HAL has no callback, so keep checking the state for as long as it is enabled.
+    private final Runnable mPollStateRunnable = () -> refreshState();
+    private volatile boolean mNotificationPosted = false;
 
     @Nullable
     private Icon mIcon = null;
@@ -131,10 +137,12 @@ public class PowerShareTile extends QSTileImpl<BooleanState>
         }
 
         try {
-            if (mPowerShare.isEnabled()) {
-                mNotificationManager.notify(NOTIFICATION_ID, mNotification);
-            } else {
+            if (!mPowerShare.isEnabled()) {
                 mNotificationManager.cancel(NOTIFICATION_ID);
+                mNotificationPosted = false;
+            } else if (!mNotificationPosted) {
+                mNotificationManager.notify(NOTIFICATION_ID, mNotification);
+                mNotificationPosted = true;
             }
         } catch (Exception ex) {
             ex.printStackTrace();
@@ -206,6 +214,11 @@ public class PowerShareTile extends QSTileImpl<BooleanState>
             ex.printStackTrace();
         }
         state.label = mContext.getString(R.string.quick_settings_powershare_label);
+
+        mHandler.removeCallbacks(mPollStateRunnable);
+        if (state.value) {
+            mHandler.postDelayed(mPollStateRunnable, STATE_POLL_INTERVAL_MS);
+        }
 
         if (mBatteryController.isPowerSave() || getBatteryLevel() < getMinBatteryLevel()) {
             state.state = Tile.STATE_UNAVAILABLE;
