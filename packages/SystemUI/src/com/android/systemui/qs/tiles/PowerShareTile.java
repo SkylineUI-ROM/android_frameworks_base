@@ -163,10 +163,11 @@ public class PowerShareTile extends QSTileImpl<BooleanState>
     public void handleClick(@Nullable Expandable expandable) {
         try {
             mPowerShare.setEnabled(!mPowerShare.isEnabled());
-            refreshState();
         } catch (Exception ex) {
             ex.printStackTrace();
         }
+        // Always reflect the real state, even if the HAL reported an error.
+        refreshState();
     }
 
     @Override
