@@ -659,6 +659,10 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Turns reverse wireless charging off from its notification -->
+        <receiver android:name=".qs.tiles.PowerShareTurnOffReceiver"
+            android:exported="false" />
+
         <!-- Callback for deleting screenshot notification -->
         <receiver android:name=".screenshot.DeleteScreenshotReceiver"
             android:exported="false" />

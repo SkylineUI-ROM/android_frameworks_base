@@ -19,6 +19,7 @@ package com.android.systemui.qs.tiles;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.os.BatteryManager;
 import android.os.Handler;
@@ -60,7 +61,7 @@ public class PowerShareTile extends QSTileImpl<BooleanState>
     private NotificationManager mNotificationManager;
     private Notification mNotification;
     private static final String CHANNEL_ID = TILE_SPEC;
-    private static final int NOTIFICATION_ID = 273298;
+    static final int NOTIFICATION_ID = 273298;
     private static final long STATE_POLL_INTERVAL_MS = 1000;
 
     // The hardware may stop on its own (timeout, unsupported USB port, full or missing receiver)
@@ -104,6 +105,13 @@ public class PowerShareTile extends QSTileImpl<BooleanState>
                 mContext.getString(R.string.quick_settings_powershare_enabled_label));
         builder.setSmallIcon(R.drawable.ic_qs_powershare);
         builder.setOnlyAlertOnce(true);
+        PendingIntent turnOffIntent = PendingIntent.getBroadcast(mContext, 0,
+                new Intent(mContext, PowerShareTurnOffReceiver.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        builder.addAction(new Notification.Action.Builder(null,
+                mContext.getString(com.android.internal.R.string
+                        .alert_windows_notification_turn_off_action),
+                turnOffIntent).build());
         mNotification = builder.build();
         mNotification.flags |= Notification.FLAG_NO_CLEAR | Notification.FLAG_ONGOING_EVENT;
         mNotification.visibility = Notification.VISIBILITY_PUBLIC;
@@ -174,6 +182,7 @@ public class PowerShareTile extends QSTileImpl<BooleanState>
         } catch (Exception ex) {
             ex.printStackTrace();
         }
+        mNotificationPosted = false;
         // Always reflect the real state, even if the HAL reported an error.
         refreshState();
     }
