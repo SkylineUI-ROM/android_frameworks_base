@@ -76,6 +76,9 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
         Dumpable {
     private static final String TAG = "BatteryController";
 
+    private static final int INITIAL_STATE_MAX_RETRIES = 20;
+    private static final long INITIAL_STATE_RETRY_DELAY_MS = 500;
+
     private static final String ACTION_LEVEL_TEST = "com.android.systemui.BATTERY_LEVEL_TEST";
 
     private static final String FLIPENDO_AUTHORITY = "com.google.android.flipendo.api";
@@ -164,6 +167,28 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
         mBroadcastDispatcher.registerReceiver(this, filter);
     }
 
+    /**
+     * Gets the initial state. Relying on Sticky behavior until API for getting info.
+     *
+     * BatteryService posts its first broadcast to the system_server main looper, which may still
+     * be working through its boot backlog when SystemUI starts. There is no sticky intent yet in
+     * that case, so ask again until one is available or a regular broadcast arrives. Otherwise the
+     * battery icon stays empty until the next battery change.
+     */
+    private void fetchInitialBatteryState(int retriesLeft) {
+        if (mHasReceivedBattery) return;
+        Intent intent = mContext.registerReceiver(
+                null,
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        );
+        if (intent != null) {
+            onReceive(mContext, intent);
+        } else if (retriesLeft > 0) {
+            mMainHandler.postDelayed(() -> fetchInitialBatteryState(retriesLeft - 1),
+                    INITIAL_STATE_RETRY_DELAY_MS);
+        }
+    }
+
     @Override
     public void init() {
         mLogger.logBatteryControllerInit(this, mHasReceivedBattery);
@@ -175,16 +200,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
         } catch (RuntimeException e) {
             Log.w(TAG, "Unable to observe extreme battery saver state", e);
         }
-        if (!mHasReceivedBattery) {
-            // Get initial state. Relying on Sticky behavior until API for getting info.
-            Intent intent = mContext.registerReceiver(
-                    null,
-                    new IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-            );
-            if (intent != null && !mHasReceivedBattery) {
-                onReceive(mContext, intent);
-            }
-        }
+        fetchInitialBatteryState(INITIAL_STATE_MAX_RETRIES);
         mDemoModeController.addCallback(this);
         mDumpManager.registerDumpable(TAG, this);
         updatePowerSave();
