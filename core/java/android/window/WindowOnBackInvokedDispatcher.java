@@ -18,6 +18,7 @@ package android.window;
 
 import static android.window.SystemOverrideOnBackInvokedCallback.OVERRIDE_UNDEFINED;
 
+import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -612,8 +613,16 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
                 WindowOnBackInvokedDispatcher.this.onBackStarted(mCallback.get(),
                         BackEvent.fromBackMotionEvent(backEvent), /* observerOnly */ false);
                 if (callback != null) {
-                    mProgressAnimator.onBackStarted(backEvent, callback::onBackProgressed,
-                            callback);
+                    mProgressAnimator.onBackStarted(backEvent, event -> {
+                        // With animations turned off there is nothing to animate from the
+                        // back progress. Some apps (e.g. the launcher's all apps panel) only
+                        // undo progress-driven changes at the end of an animation that is then
+                        // skipped, and stay stuck half-way, so do not forward progress.
+                        if (ValueAnimator.getDurationScale() == 0f) {
+                            return;
+                        }
+                        callback.onBackProgressed(event);
+                    }, callback);
                 }
             });
         }
