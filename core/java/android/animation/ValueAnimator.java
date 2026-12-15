@@ -392,8 +392,32 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      * <code>true</code>.
      */
     public static boolean areAnimatorsEnabled() {
-        return !(sDurationScale == 0);
+        return !(sDurationScale == 0) || isLauncherProcess();
     }
+
+    /**
+     * Launcher3 and the Pixel launcher switch states without animators when animators are
+     * disabled, and that path never restores the app drawer scale left behind by a home or back
+     * gesture, so the drawer stays shrunk. Report animators as enabled to them: their state
+     * animations still take 0 ms with a 0 duration scale, but they end through the animated path,
+     * which resets the drawer.
+     */
+    private static boolean isLauncherProcess() {
+        if (sIsLauncherProcess == null) {
+            final String packageName = android.app.ActivityThread.currentPackageName();
+            if (packageName == null) {
+                return false;
+            }
+            sIsLauncherProcess = LAUNCHER_PACKAGES.contains(packageName);
+        }
+        return sIsLauncherProcess;
+    }
+
+    private static final List<String> LAUNCHER_PACKAGES = List.of(
+            "com.android.launcher3",
+            "com.google.android.apps.nexuslauncher");
+
+    private static Boolean sIsLauncherProcess;
 
     /**
      * Creates a new ValueAnimator object. This default constructor is primarily for
