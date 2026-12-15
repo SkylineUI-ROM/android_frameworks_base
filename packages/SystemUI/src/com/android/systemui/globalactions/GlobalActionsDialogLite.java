@@ -205,6 +205,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private static final String GLOBAL_ACTION_KEY_RESTART_DOWNLOAD = "restart_download";
     private static final String GLOBAL_ACTION_KEY_RESTART_SYSTEMUI = "restart_systemui";
 
+    /** Secure setting: require unlocking before shutting down or restarting (default on). */
+    private static final String POWER_MENU_REQUIRE_UNLOCK = "power_menu_require_unlock";
+
     // See NotificationManagerService#scheduleDurationReachedLocked
     private static final long TOAST_FADE_TIME = 333;
     // See NotificationManagerService.LONG_DELAY
@@ -653,6 +656,29 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     }
 
     /**
+     * Whether shutting down or restarting from a secure lock screen must first be confirmed
+     * with the user's fingerprint, face, PIN, pattern or password.
+     */
+    private boolean powerActionRequiresUnlock() {
+        return mKeyguardStateController.isShowing()
+                && mKeyguardStateController.isMethodSecure()
+                && mSecureSettings.getIntForUser(POWER_MENU_REQUIRE_UNLOCK, 1,
+                        mUserTracker.getUserId()) != 0;
+    }
+
+    /** Runs a shutdown or restart, asking the user to unlock first when required. */
+    private void runPowerAction(Runnable action) {
+        if (powerActionRequiresUnlock()) {
+            mActivityStarter.dismissKeyguardThenExecute(() -> {
+                action.run();
+                return false;
+            }, null /* cancel */, true /* afterKeyguardGone */);
+        } else {
+            action.run();
+        }
+    }
+
+    /**
      * Returns the maximum number of power menu items to show based on which GlobalActions
      * layout is being used.
      */
@@ -1015,7 +1041,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mUiEventLogger.log(GlobalActionsEvent.GA_SHUTDOWN_LONG_PRESS);
             if (!mUserManager.hasUserRestrictionForUser(UserManager.DISALLOW_SAFE_BOOT,
                     mUserTracker.getUserHandle())) {
-                mWindowManagerFuncs.reboot(true, null);
+                runPowerAction(() -> mWindowManagerFuncs.reboot(true, null));
                 return true;
             }
             return false;
@@ -1040,7 +1066,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             }
             mUiEventLogger.log(GlobalActionsEvent.GA_SHUTDOWN_PRESS);
             // shutdown by making sure radio and power are handled accordingly.
-            mWindowManagerFuncs.shutdown();
+            runPowerAction(() -> mWindowManagerFuncs.shutdown());
         }
     }
 
@@ -1151,7 +1177,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mUiEventLogger.log(GlobalActionsEvent.GA_REBOOT_LONG_PRESS);
             if (!mUserManager.hasUserRestrictionForUser(UserManager.DISALLOW_SAFE_BOOT,
                     mUserTracker.getUserHandle())) {
-                mWindowManagerFuncs.reboot(true, null);
+                runPowerAction(() -> mWindowManagerFuncs.reboot(true, null));
                 return true;
             }
             return false;
@@ -1178,7 +1204,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             if (mDelegate != null && shouldShowRestartSubmenu(mContext)) {
                 mDelegate.showRestartOptionsMenu();
             } else {
-                mWindowManagerFuncs.reboot(false, null);
+                runPowerAction(() -> mWindowManagerFuncs.reboot(false, null));
             }
         }
     }
@@ -1193,7 +1219,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         public boolean onLongPress() {
             if (!mUserManager.hasUserRestrictionForUser(UserManager.DISALLOW_SAFE_BOOT,
                     mUserTracker.getUserHandle())) {
-                mWindowManagerFuncs.reboot(true, null);
+                runPowerAction(() -> mWindowManagerFuncs.reboot(true, null));
                 return true;
             }
             return false;
@@ -1211,7 +1237,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         @Override
         public void onPress() {
-            mWindowManagerFuncs.reboot(false, null);
+            runPowerAction(() -> mWindowManagerFuncs.reboot(false, null));
         }
     }
 
@@ -1233,7 +1259,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         @Override
         public void onPress() {
-            mWindowManagerFuncs.reboot(false, PowerManager.REBOOT_RECOVERY);
+            runPowerAction(() -> mWindowManagerFuncs.reboot(false, PowerManager.REBOOT_RECOVERY));
         }
     }
 
@@ -1255,7 +1281,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         @Override
         public void onPress() {
-            mWindowManagerFuncs.reboot(false, PowerManager.REBOOT_BOOTLOADER);
+            runPowerAction(() -> mWindowManagerFuncs.reboot(false, PowerManager.REBOOT_BOOTLOADER));
         }
     }
 
@@ -1277,7 +1303,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         @Override
         public void onPress() {
-            mWindowManagerFuncs.reboot(false, PowerManager.REBOOT_DOWNLOAD);
+            runPowerAction(() -> mWindowManagerFuncs.reboot(false, PowerManager.REBOOT_DOWNLOAD));
         }
     }
 
