@@ -441,7 +441,7 @@ public class ScreenMediaRecorder {
     }
 
     public Uri createRecordingUri() {
-        if (PrivateGallery.keepRecording(mContext.getContentResolver(), mContext.getUserId())) {
+        if (PrivateGallery.keepRecording(mContext, mContext.getUserId())) {
             // SkylineUI Lab: keep the recording in the private gallery, away from MediaStore.
             File file = PrivateGallery.newFile(mContext, "VID_", "mp4");
             return PrivateGallery.getUri(mContext, file);

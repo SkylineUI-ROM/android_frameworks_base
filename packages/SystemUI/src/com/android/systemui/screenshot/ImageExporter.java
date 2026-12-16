@@ -204,7 +204,7 @@ public class ImageExporter {
                 mQuality, owner, createFilename(captureTime, mCompressFormat, displayId,
                 foregroundAppName), false, customSaveUri);
         if (mContext != null && customSaveUri == null && PrivateGallery.keepScreenshot(
-                mResolver, owner.getIdentifier(), foregroundPackage)) {
+                mContext, owner.getIdentifier(), foregroundPackage)) {
             File file = PrivateGallery.newFile(mContext, "IMG_", fileExtension(mCompressFormat));
             task.setPrivateTarget(file.getName(), PrivateGallery.getUri(mContext, file));
         }

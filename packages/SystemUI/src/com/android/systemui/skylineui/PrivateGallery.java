@@ -8,6 +8,7 @@ package com.android.systemui.skylineui;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.net.Uri;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.Log;
@@ -15,6 +16,9 @@ import android.util.Log;
 import androidx.core.content.FileProvider;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -49,9 +53,21 @@ public final class PrivateGallery {
 
     private PrivateGallery() {}
 
+    /**
+     * Whether credential encrypted storage can be used. Until the user unlocks the device for
+     * the first time after a reboot it cannot, and captures go to the normal places instead.
+     */
+    public static boolean isAvailable(Context context) {
+        UserManager um = context.getSystemService(UserManager.class);
+        return um != null && um.isUserUnlocked();
+    }
+
     /** Whether a screenshot taken while {@code packageName} is on top stays private. */
-    public static boolean keepScreenshot(ContentResolver resolver, int userId,
-            String packageName) {
+    public static boolean keepScreenshot(Context context, int userId, String packageName) {
+        if (!isAvailable(context)) {
+            return false;
+        }
+        ContentResolver resolver = context.getContentResolver();
         if (getInt(resolver, KEY_SCREENSHOTS, userId) == 0) {
             return false;
         }
@@ -69,8 +85,9 @@ public final class PrivateGallery {
     }
 
     /** Whether new screen recordings stay private. */
-    public static boolean keepRecording(ContentResolver resolver, int userId) {
-        return getInt(resolver, KEY_RECORDINGS, userId) != 0;
+    public static boolean keepRecording(Context context, int userId) {
+        return isAvailable(context)
+                && getInt(context.getContentResolver(), KEY_RECORDINGS, userId) != 0;
     }
 
     private static int getInt(ContentResolver resolver, String key, int userId) {
@@ -82,13 +99,51 @@ public final class PrivateGallery {
         }
     }
 
-    /** The private directory. Only SystemUI can open it. */
+    /**
+     * The private directory, in SystemUI's credential encrypted storage so the user's PIN
+     * protects it. Only SystemUI can open it.
+     */
     public static File getDir(Context context) {
-        File dir = new File(context.getFilesDir(), DIR_NAME);
+        Context ce = context.isCredentialProtectedStorage()
+                ? context : context.createCredentialProtectedStorageContext();
+        File dir = new File(ce.getFilesDir(), DIR_NAME);
         if (!dir.isDirectory() && !dir.mkdirs()) {
             Log.e(TAG, "Could not create " + dir);
         }
+        moveFromDeviceStorage(context, dir);
         return dir;
+    }
+
+    /**
+     * The first builds kept the gallery in SystemUI's device encrypted storage, which the PIN
+     * does not protect. Move anything left there. A plain rename cannot cross the two
+     * encryption policies, so copy and then delete.
+     */
+    private static void moveFromDeviceStorage(Context context, File ceDir) {
+        Context de = context.isDeviceProtectedStorage()
+                ? context : context.createDeviceProtectedStorageContext();
+        File old = new File(de.getFilesDir(), DIR_NAME);
+        File[] files = old.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
+            File target = new File(ceDir, file.getName());
+            try {
+                if (!target.exists()) {
+                    Files.copy(file.toPath(), target.toPath(),
+                            StandardCopyOption.COPY_ATTRIBUTES);
+                }
+                if (!file.delete()) {
+                    Log.w(TAG, "Could not delete " + file);
+                }
+            } catch (IOException e) {
+                Log.e(TAG, "Could not move " + file + " to " + ceDir, e);
+            }
+        }
+        if (!old.delete()) {
+            Log.w(TAG, "Could not delete " + old);
+        }
     }
 
     /** A new, not yet existing file such as {@code IMG_20261216_144532.png}. */
