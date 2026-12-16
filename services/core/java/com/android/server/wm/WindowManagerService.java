@@ -862,11 +862,19 @@ public class WindowManagerService extends IWindowManager.Stub
                 Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH);
         private final Uri mDevelopmentOverrideDesktopExperienceUri = Settings.Global.getUriFor(
                 Settings.Global.DEVELOPMENT_OVERRIDE_DESKTOP_EXPERIENCE_FEATURES);
+        private final Uri mHideScreenshotDetectionUri =
+                Settings.Secure.getUriFor(SKYLINEUI_HIDE_SCREENSHOT_DETECTION);
+        private final Uri mHideScreenRecordingDetectionUri =
+                Settings.Secure.getUriFor(SKYLINEUI_HIDE_SCREEN_RECORDING_DETECTION);
 
         public SettingsObserver() {
             super(new Handler());
             ContentResolver resolver = mContext.getContentResolver();
             resolver.registerContentObserver(mDisplayInversionEnabledUri, false, this,
+                    UserHandle.USER_ALL);
+            resolver.registerContentObserver(mHideScreenshotDetectionUri, false, this,
+                    UserHandle.USER_ALL);
+            resolver.registerContentObserver(mHideScreenRecordingDetectionUri, false, this,
                     UserHandle.USER_ALL);
             resolver.registerContentObserver(mWindowAnimationScaleUri, false, this,
                     UserHandle.USER_ALL);
@@ -941,6 +949,12 @@ public class WindowManagerService extends IWindowManager.Stub
                 return;
             }
 
+            if (mHideScreenshotDetectionUri.equals(uri)
+                    || mHideScreenRecordingDetectionUri.equals(uri)) {
+                updateHideCaptureDetection();
+                return;
+            }
+
             if (mMagnifyImeEnabledUri.equals(uri)) {
                 updateMagnifyIme();
             }
@@ -970,6 +984,15 @@ public class WindowManagerService extends IWindowManager.Stub
             updateMaximumObscuringOpacityForTouch();
             updateDisableSecureWindows();
             updateMagnifyIme();
+            updateHideCaptureDetection();
+        }
+
+        void updateHideCaptureDetection() {
+            final ContentResolver resolver = mContext.getContentResolver();
+            mHideScreenshotDetection = Settings.Secure.getIntForUser(resolver,
+                    SKYLINEUI_HIDE_SCREENSHOT_DETECTION, 0, mCurrentUserId) != 0;
+            mHideScreenRecordingDetection = Settings.Secure.getIntForUser(resolver,
+                    SKYLINEUI_HIDE_SCREEN_RECORDING_DETECTION, 0, mCurrentUserId) != 0;
         }
 
         void updateMaximumObscuringOpacityForTouch() {
@@ -1284,6 +1307,15 @@ public class WindowManagerService extends IWindowManager.Stub
     private final ScreenRecordingCallbackController mScreenRecordingCallbackController;
 
     private volatile boolean mDisableSecureWindows = false;
+
+    /** SkylineUI Lab: do not tell apps that a screenshot was taken. */
+    static final String SKYLINEUI_HIDE_SCREENSHOT_DETECTION =
+            "skylineui_hide_screenshot_detection";
+    /** SkylineUI Lab: do not tell apps that they are being screen recorded. */
+    static final String SKYLINEUI_HIDE_SCREEN_RECORDING_DETECTION =
+            "skylineui_hide_screen_recording_detection";
+    volatile boolean mHideScreenshotDetection = false;
+    volatile boolean mHideScreenRecordingDetection = false;
 
     /** Creates an instance of the WindowManagerService for the system server. */
     public static WindowManagerService main(@NonNull final Context context,
@@ -4188,6 +4220,7 @@ public class WindowManagerService extends IWindowManager.Stub
             // This call is crucial on user switch to ensure the Magnify IME state
             // is correctly re-evaluated and applied for the new user.
             mSettingsObserver.updateMagnifyIme();
+            mSettingsObserver.updateHideCaptureDetection();
         }
     }
 
@@ -11175,6 +11208,10 @@ public class WindowManagerService extends IWindowManager.Stub
         if (!checkCallingPermission(STATUS_BAR_SERVICE,
                 "notifyScreenshotListeners()")) {
             throw new SecurityException("Requires STATUS_BAR_SERVICE permission");
+        }
+        if (mHideScreenshotDetection) {
+            // SkylineUI Lab: keep the screenshot private from the apps on screen.
+            return new ArrayList<>();
         }
         synchronized (mGlobalLock) {
             final DisplayContent displayContent = mRoot.getDisplayContent(displayId);

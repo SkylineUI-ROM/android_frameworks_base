@@ -153,7 +153,9 @@ public class ScreenRecordingCallbackController {
                 return false;
             }
 
-            boolean uidInRecording = uidHasRecordedActivity(callbackInfo.mUid);
+            // SkylineUI Lab: report that nothing is being recorded when the user hides it.
+            boolean uidInRecording = !mWms.mHideScreenRecordingDetection
+                    && uidHasRecordedActivity(callbackInfo.mUid);
             mLastInvokedStateByUid.put(callbackInfo.mUid, uidInRecording);
             mCallbacks.put(binder, callbackInfo);
             return uidInRecording;
@@ -260,10 +262,14 @@ public class ScreenRecordingCallbackController {
     }
 
     @GuardedBy("WindowManagerService.mGlobalLock")
-    private void dispatchCallbacks(ArraySet<Integer> uids, boolean visibleInScreenRecording) {
+    private void dispatchCallbacks(ArraySet<Integer> uids, boolean recording) {
         if (uids.isEmpty()) {
             return;
         }
+
+        // SkylineUI Lab: apps always see that they are not being recorded.
+        final boolean visibleInScreenRecording =
+                recording && !mWms.mHideScreenRecordingDetection;
 
         for (int i = 0; i < uids.size(); i++) {
             mLastInvokedStateByUid.put(uids.valueAt(i), visibleInScreenRecording);
