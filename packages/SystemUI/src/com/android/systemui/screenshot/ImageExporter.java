@@ -35,6 +35,7 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.Display;
 
@@ -78,6 +79,16 @@ public class ImageExporter {
             "Screenshot_%1$tY%<tm%<td-%<tH%<tM%<tS-display-%2$d.%3$s";
     private static final String SCREENSHOTS_PATH = Environment.DIRECTORY_PICTURES
             + File.separator + Environment.DIRECTORY_SCREENSHOTS;
+
+    // SkylineUI Lab: when screenshots are hidden from apps, they are saved with a neutral name
+    // outside Pictures/Screenshots, because some apps watch that folder for new files.
+    private static final String SKYLINEUI_HIDE_SCREENSHOT_DETECTION =
+            "skylineui_hide_screenshot_detection";
+    // ex: 'IMG_20201215_090626.png'
+    private static final String PRIVATE_FILENAME_PATTERN =
+            "IMG_%1$tY%<tm%<td_%<tH%<tM%<tS.%2$s";
+    private static final String PRIVATE_PATH = Environment.DIRECTORY_PICTURES
+            + File.separator + "Captures";
 
     private static final String RESOLVER_INSERT_RETURNED_NULL =
             "ContentResolver#insert returned null.";
@@ -304,6 +315,7 @@ public class ImageExporter {
         private final int mQuality;
         private final UserHandle mOwner;
         private final String mFileName;
+        private final String mRelativePath;
         private final Uri mCustomSaveUri;
 
         /**
@@ -331,9 +343,16 @@ public class ImageExporter {
             mFormat = format;
             mQuality = quality;
             mOwner = owner;
-            mFileName = fileName;
             mAllowOverwrite = allowOverwrite;
             mCustomSaveUri = customSaveUri;
+            if (!allowOverwrite && customSaveUri == null && hideFromApps(resolver, owner)) {
+                mFileName = String.format(PRIVATE_FILENAME_PATTERN, captureTime,
+                        fileExtension(format));
+                mRelativePath = PRIVATE_PATH;
+            } else {
+                mFileName = fileName;
+                mRelativePath = SCREENSHOTS_PATH;
+            }
         }
 
         /**
@@ -388,7 +407,8 @@ public class ImageExporter {
                     if (mCustomSaveUri != null) {
                         customUriSaveFailed = true;
                     }
-                    uri = createEntry(mResolver, mFormat, mCaptureTime, mFileName, mOwner,
+                    uri = createEntry(mResolver, mFormat, mCaptureTime, mFileName, mRelativePath,
+                            mOwner,
                             mAllowOverwrite);
                 }
                 throwIfInterrupted();
@@ -433,11 +453,11 @@ public class ImageExporter {
     }
 
     private static Uri createEntry(ContentResolver resolver, CompressFormat format,
-            ZonedDateTime time, String fileName, UserHandle owner,
+            ZonedDateTime time, String fileName, String relativePath, UserHandle owner,
             boolean allowOverwrite) throws ImageExportException {
         Trace.beginSection("ImageExporter_createEntry");
         try {
-            final ContentValues values = createMetadata(time, format, fileName);
+            final ContentValues values = createMetadata(time, format, fileName, relativePath);
 
             Uri baseUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
             Uri uriWithUserId = ContentProvider.maybeAddUserId(baseUri, owner.getIdentifier());
@@ -574,6 +594,16 @@ public class ImageExporter {
         return createFilename(time, format, displayId, null);
     }
 
+    private static boolean hideFromApps(ContentResolver resolver, UserHandle owner) {
+        try {
+            return Settings.Secure.getIntForUser(resolver, SKYLINEUI_HIDE_SCREENSHOT_DETECTION,
+                    0, owner.getIdentifier()) != 0;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Could not read " + SKYLINEUI_HIDE_SCREENSHOT_DETECTION, e);
+            return false;
+        }
+    }
+
     @VisibleForTesting
     static String createSystemFileDisplayName(String originalDisplayName, CompressFormat format) {
         return originalDisplayName + "." + fileExtension(format);
@@ -581,8 +611,13 @@ public class ImageExporter {
 
     static ContentValues createMetadata(ZonedDateTime captureTime, CompressFormat format,
             String fileName) {
+        return createMetadata(captureTime, format, fileName, SCREENSHOTS_PATH);
+    }
+
+    static ContentValues createMetadata(ZonedDateTime captureTime, CompressFormat format,
+            String fileName, String relativePath) {
         ContentValues values = new ContentValues();
-        values.put(MediaStore.MediaColumns.RELATIVE_PATH, SCREENSHOTS_PATH);
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
         values.put(MediaStore.MediaColumns.MIME_TYPE, getMimeType(format));
         values.put(MediaStore.MediaColumns.DATE_ADDED, captureTime.toEpochSecond());
