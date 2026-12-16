@@ -601,6 +601,7 @@ internal constructor(
                 display.displayId,
                 screenshot.customSaveUri,
                 packageLabel,
+                screenshot.packageNameString,
             )
         future.addListener(
             {

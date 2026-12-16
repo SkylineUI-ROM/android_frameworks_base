@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 SkylineUI
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="skylineui_private_gallery_title">Galería privada</string>
+    <string name="skylineui_private_gallery_unlock">Desbloquea para ver tus capturas y grabaciones privadas</string>
+    <string name="skylineui_private_gallery_empty">Todavía no hay capturas ni grabaciones privadas</string>
+    <string name="skylineui_private_gallery_share">Compartir</string>
+    <string name="skylineui_private_gallery_move">Mover a la galería</string>
+    <string name="skylineui_private_gallery_delete">Borrar</string>
+    <string name="skylineui_private_gallery_close">Cerrar</string>
+    <string name="skylineui_private_gallery_delete_confirm">¿Borrar este elemento para siempre?</string>
+    <string name="skylineui_private_gallery_moved">Movido a la galería</string>
+    <string name="skylineui_private_gallery_failed">No se pudo mover</string>
+</resources>

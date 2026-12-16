@@ -151,6 +151,7 @@
     <uses-permission android:name="android.permission.ACCESS_KEYGUARD_SECURE_STORAGE" />
     <uses-permission android:name="android.permission.TRUST_LISTENER" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC_INTERNAL" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <uses-permission android:name="android.permission.RESET_FINGERPRINT_LOCKOUT" />
     <uses-permission android:name="android.permission.MANAGE_BIOMETRIC" />
@@ -506,6 +507,16 @@
                 <action android:name="com.android.systemui.screenshot.SHOW_ERROR" />
             </intent-filter>
         </receiver>
+
+        <!-- SkylineUI Lab private gallery, opened from Settings > SkylineUI Lab -->
+        <activity android:name=".skylineui.PrivateGalleryActivity"
+                  android:theme="@android:style/Theme.DeviceDefault"
+                  android:process=":screenshot"
+                  android:exported="true"
+                  android:permission="com.android.systemui.permission.SELF"
+                  android:taskAffinity="com.android.systemui.privategallery"
+                  android:excludeFromRecents="true"
+                  android:label="@string/skylineui_private_gallery_title" />
 
         <activity android:name=".screenshot.scroll.LongScreenshotActivity"
                   android:theme="@style/LongScreenshotActivity"

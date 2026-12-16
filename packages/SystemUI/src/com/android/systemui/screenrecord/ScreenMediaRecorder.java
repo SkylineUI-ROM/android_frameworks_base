@@ -59,6 +59,7 @@ import android.view.Surface;
 import androidx.annotation.NonNull;
 
 import com.android.internal.R;
+import com.android.systemui.skylineui.PrivateGallery;
 import com.android.systemui.mediaprojection.MediaProjectionCaptureTarget;
 
 import java.io.Closeable;
@@ -440,6 +441,11 @@ public class ScreenMediaRecorder {
     }
 
     public Uri createRecordingUri() {
+        if (PrivateGallery.keepRecording(mContext.getContentResolver(), mContext.getUserId())) {
+            // SkylineUI Lab: keep the recording in the private gallery, away from MediaStore.
+            File file = PrivateGallery.newFile(mContext, "VID_", "mp4");
+            return PrivateGallery.getUri(mContext, file);
+        }
         String saveDate = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
         String fileName = mStartTimeMillis > 0L
                 ? String.format("screen-%s-%d.mp4", saveDate, mStartTimeMillis)

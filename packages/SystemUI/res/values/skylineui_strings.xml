@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 SkylineUI
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- SkylineUI Lab private gallery -->
+    <string name="skylineui_private_gallery_title">Private gallery</string>
+    <string name="skylineui_private_gallery_unlock">Unlock to see your private screenshots and recordings</string>
+    <string name="skylineui_private_gallery_empty">No private screenshots or recordings yet</string>
+    <string name="skylineui_private_gallery_share">Share</string>
+    <string name="skylineui_private_gallery_move">Move to gallery</string>
+    <string name="skylineui_private_gallery_delete">Delete</string>
+    <string name="skylineui_private_gallery_close">Close</string>
+    <string name="skylineui_private_gallery_delete_confirm">Delete this item for good?</string>
+    <string name="skylineui_private_gallery_moved">Moved to the gallery</string>
+    <string name="skylineui_private_gallery_failed">Could not move it</string>
+</resources>

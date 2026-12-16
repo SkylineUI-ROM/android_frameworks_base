@@ -19,4 +19,6 @@
     <cache-path name="leak" path="leak/"/>
     <external-path name="screenrecord" path="."/>
     <cache-path name="multi_user" path="multi_user/" />
+    <!-- SkylineUI Lab private gallery -->
+    <files-path name="private_gallery" path="private_gallery/" />
 </paths>

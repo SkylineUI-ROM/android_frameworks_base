@@ -23,6 +23,7 @@ import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
+import android.content.Context;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Bitmap.CompressFormat;
@@ -45,6 +46,8 @@ import androidx.exifinterface.media.ExifInterface;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.systemui.Flags;
+import com.android.systemui.dagger.qualifiers.Application;
+import com.android.systemui.skylineui.PrivateGallery;
 
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -108,12 +111,20 @@ public class ImageExporter {
             "Bitmap.compress returned false. (Failure unknown)";
 
     private final ContentResolver mResolver;
+    @Nullable
+    private final Context mContext;
     private CompressFormat mCompressFormat = CompressFormat.PNG;
     private int mQuality = 100;
 
     @Inject
-    public ImageExporter(ContentResolver resolver) {
+    public ImageExporter(ContentResolver resolver, @Application Context context) {
         mResolver = resolver;
+        mContext = context;
+    }
+
+    @VisibleForTesting
+    public ImageExporter(ContentResolver resolver) {
+        this(resolver, null);
     }
 
     /**
@@ -175,11 +186,29 @@ public class ImageExporter {
     public ListenableFuture<Result> export(Executor executor, UUID requestId, Bitmap bitmap,
             UserHandle owner, int displayId, @Nullable Uri customSaveUri,
             @Nullable String foregroundAppName) {
+        return export(executor, requestId, bitmap, owner, displayId, customSaveUri,
+                foregroundAppName, null);
+    }
+
+    /**
+     * Same as above, but screenshots of the apps chosen in SkylineUI Lab go to the private
+     * gallery instead of shared storage.
+     *
+     * @param foregroundPackage the package of the app on top, or null if unknown
+     */
+    public ListenableFuture<Result> export(Executor executor, UUID requestId, Bitmap bitmap,
+            UserHandle owner, int displayId, @Nullable Uri customSaveUri,
+            @Nullable String foregroundAppName, @Nullable String foregroundPackage) {
         ZonedDateTime captureTime = ZonedDateTime.now(ZoneId.systemDefault());
-        return export(executor,
-                new Task(mResolver, requestId, bitmap, captureTime, mCompressFormat,
-                        mQuality, owner, createFilename(captureTime, mCompressFormat, displayId,
-                        foregroundAppName), false, customSaveUri));
+        Task task = new Task(mResolver, requestId, bitmap, captureTime, mCompressFormat,
+                mQuality, owner, createFilename(captureTime, mCompressFormat, displayId,
+                foregroundAppName), false, customSaveUri);
+        if (mContext != null && customSaveUri == null && PrivateGallery.keepScreenshot(
+                mResolver, owner.getIdentifier(), foregroundPackage)) {
+            File file = PrivateGallery.newFile(mContext, "IMG_", fileExtension(mCompressFormat));
+            task.setPrivateTarget(file.getName(), PrivateGallery.getUri(mContext, file));
+        }
+        return export(executor, task);
     }
 
     public ListenableFuture<Result> export(Executor executor, UUID requestId, Bitmap bitmap,
@@ -317,6 +346,9 @@ public class ImageExporter {
         private final String mFileName;
         private final String mRelativePath;
         private final Uri mCustomSaveUri;
+        // SkylineUI Lab private gallery target, or null to use MediaStore.
+        private Uri mPrivateUri;
+        private String mPrivateFileName;
 
         /**
          * This variable specifies the behavior when a file to be exported has a same name and
@@ -355,6 +387,11 @@ public class ImageExporter {
             }
         }
 
+        void setPrivateTarget(String fileName, Uri uri) {
+            mPrivateFileName = fileName;
+            mPrivateUri = uri;
+        }
+
         /**
          * Executes image export task, handling process of saving a bitmap image to device's storage
          * Note that if trying to save to a custom URI, it MUST be a DocumentsContract URI,
@@ -378,6 +415,22 @@ public class ImageExporter {
             }
 
             try {
+                if (mPrivateUri != null) {
+                    // SkylineUI Lab: write straight into the private gallery. It never reaches
+                    // shared storage or MediaStore, so no app can notice it.
+                    uri = mPrivateUri;
+                    writeImage(mResolver, mBitmap, mFormat, mQuality, uri);
+                    throwIfInterrupted();
+                    writeExif(mResolver, uri, mRequestId, mBitmap.getWidth(),
+                            mBitmap.getHeight(), mCaptureTime);
+                    result.timestamp = mCaptureTime.toInstant().toEpochMilli();
+                    result.requestId = mRequestId;
+                    result.uri = uri;
+                    result.fileName = mPrivateFileName;
+                    result.format = mFormat;
+                    return result;
+                }
+
                 // For now, only limiting saving to custom save URI to large screen screenshots,
                 // where URI will a DocumentsContract URI coming from the SAF picker
                 if (mCustomSaveUri != null && Flags.largeScreenScreenshotSaveLocation()) {
