@@ -134,6 +134,7 @@ import com.android.systemui.globalactions.domain.interactor.GlobalActionsInterac
 import com.android.systemui.globalactions.shared.model.GlobalActionType;
 import com.android.systemui.globalactions.shared.model.GlobalActionsEvent;
 import com.android.systemui.plugins.ActivityStarter;
+import com.android.systemui.deviceentry.data.repository.DeviceEntryFaceAuthRepository;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
 import com.android.systemui.plugins.GlobalActions.GlobalActionsManager;
 import com.android.systemui.plugins.GlobalActionsPanelPlugin;
@@ -231,6 +232,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private final GlobalSettings mGlobalSettings;
     @NonNull
     private final SecureSettings mSecureSettings;
+    private final Lazy<DeviceEntryFaceAuthRepository> mFaceAuthRepository;
     @NonNull
     private final Resources mResources;
     @NonNull
@@ -432,8 +434,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             @NonNull BroadcastSender broadcastSender,
             @ShadeDisplayAware @NonNull EmergencyAffordanceManager emergencyAffordanceManager,
             @ShadeDisplayAware @NonNull ScreenshotHelper screenshotHelper,
-            @NonNull ActionsDialogLiteDelegate.Factory delegateFactory) {
+            @NonNull ActionsDialogLiteDelegate.Factory delegateFactory,
+            @NonNull Lazy<DeviceEntryFaceAuthRepository> faceAuthRepository) {
         mContext = context;
+        mFaceAuthRepository = faceAuthRepository;
         mWindowManagerFuncs = windowManagerFuncs;
         mAudioManager = audioManager;
         mLockPatternUtils = lockPatternUtils;
@@ -666,17 +670,43 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                         mUserTracker.getUserId()) != 0;
     }
 
-    /** Runs a shutdown or restart, asking the user to unlock first when required. */
+    /**
+     * Runs a shutdown or restart, asking the user to unlock first when required. Face unlock
+     * can happen at a glance, so only the fingerprint or the PIN, pattern or password count:
+     * face authentication is paused until the unlock finishes or is cancelled, and if the face
+     * already unlocked the lock screen, the PIN, pattern or password is required.
+     */
     private void runPowerAction(Runnable action) {
-        if (powerActionRequiresUnlock()) {
-            mActivityStarter.dismissKeyguardThenExecute(() -> {
-                action.run();
-                return false;
-            }, null /* cancel */, true /* afterKeyguardGone */);
-        } else {
+        if (!powerActionRequiresUnlock()) {
             action.run();
+            return;
+        }
+        setFaceAuthSuppressed(true);
+        long delay = 0;
+        if (mFaceAuthRepository.get().isCurrentUserAuthenticated().getValue()) {
+            mLockPatternUtils.requireStrongAuth(STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN,
+                    mUserTracker.getUserId());
+            // Let the lock screen drop the face unlock before asking to dismiss it.
+            delay = STRONG_AUTH_SETTLE_MS;
+        }
+        mMainHandler.postDelayed(() -> mActivityStarter.dismissKeyguardThenExecute(() -> {
+            setFaceAuthSuppressed(false);
+            action.run();
+            return false;
+        }, () -> setFaceAuthSuppressed(false), true /* afterKeyguardGone */), delay);
+    }
+
+    private void setFaceAuthSuppressed(boolean suppressed) {
+        mMainHandler.removeCallbacks(mRestoreFaceAuth);
+        mFaceAuthRepository.get().setFaceAuthSuppressed(suppressed);
+        if (suppressed) {
+            mMainHandler.postDelayed(mRestoreFaceAuth, FACE_AUTH_SUPPRESS_TIMEOUT_MS);
         }
     }
+
+    private final Runnable mRestoreFaceAuth = () -> setFaceAuthSuppressed(false);
+    private static final long FACE_AUTH_SUPPRESS_TIMEOUT_MS = 60_000;
+    private static final long STRONG_AUTH_SETTLE_MS = 300;
 
     /**
      * Returns the maximum number of power menu items to show based on which GlobalActions

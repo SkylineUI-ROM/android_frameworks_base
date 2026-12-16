@@ -136,6 +136,13 @@ interface DeviceEntryFaceAuthRepository {
 
     /** Stop currently running face authentication or detection. */
     fun cancel()
+
+    /**
+     * Keeps face authentication from running while [suppressed], for example while a power
+     * action waits for the fingerprint or the PIN, pattern or password. Stops any running
+     * attempt when suppression starts.
+     */
+    fun setFaceAuthSuppressed(suppressed: Boolean) {}
 }
 
 private data class AuthenticationRequest(
@@ -233,6 +240,13 @@ constructor(
                 initialValue = keyguardBypassController?.isBypassEnabled() ?: false,
             )
 
+    private val faceAuthSuppressed = MutableStateFlow(false)
+
+    override fun setFaceAuthSuppressed(suppressed: Boolean) {
+        faceAuthSuppressed.value = suppressed
+        if (suppressed) cancel()
+    }
+
     override fun setLockedOut(isLockedOut: Boolean) {
         _isLockedOut.value = false
     }
@@ -264,6 +278,7 @@ constructor(
                         "isFaceAuthCurrentlyAllowed",
                     ),
                     Pair(isCurrentUserAuthenticated.isFalse(), "faceNotAuthenticated"),
+                    Pair(faceAuthSuppressed.isFalse(), "faceAuthNotSuppressed"),
                 )
                 .andAllFlows("canFaceAuthRun", faceAuthLog)
                 .flowOn(backgroundDispatcher)
