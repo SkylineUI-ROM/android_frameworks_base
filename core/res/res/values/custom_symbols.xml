@@ -142,4 +142,23 @@
 
     <!-- Whether OverScroller reports flings to the "flingboost" service -->
     <java-symbol type="bool" name="config_flingBoost" id="0x0111f002" />
+
+    <!-- PowerInsight -->
+    <java-symbol type="string" name="power_insight_notif_channel" />
+    <java-symbol type="string" name="power_insight_alarm_channel" />
+    <java-symbol type="string" name="power_insight_notif_active" />
+    <java-symbol type="string" name="power_insight_notif_idle" />
+    <java-symbol type="string" name="power_insight_notif_screen_on" />
+    <java-symbol type="string" name="power_insight_notif_screen_off" />
+    <java-symbol type="string" name="power_insight_notif_awake" />
+    <java-symbol type="string" name="power_insight_notif_deep_sleep" />
+    <java-symbol type="string" name="power_insight_notif_charging" />
+    <java-symbol type="string" name="power_insight_notif_discharging" />
+    <java-symbol type="string" name="power_insight_alarm_full_title" />
+    <java-symbol type="string" name="power_insight_alarm_full_text" />
+    <java-symbol type="string" name="power_insight_alarm_low_title" />
+    <java-symbol type="string" name="power_insight_alarm_high_title" />
+    <java-symbol type="string" name="power_insight_alarm_level_text" />
+    <java-symbol type="drawable" name="ic_power_insight_notify" />
+    <java-symbol type="drawable" name="ic_power_insight_notify_charging" />
 </resources>

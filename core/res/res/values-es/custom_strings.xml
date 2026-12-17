@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- PowerInsight notifications -->
+    <string name="power_insight_notif_channel">Power Insight</string>
+    <string name="power_insight_alarm_channel">Alarma de batería</string>
+    <string name="power_insight_notif_active">Activo: %1$s%%/h</string>
+    <string name="power_insight_notif_idle">En reposo: %1$s%%/h</string>
+    <string name="power_insight_notif_screen_on">Pantalla encendida: %1$s • %2$s%%</string>
+    <string name="power_insight_notif_screen_off">Pantalla apagada: %1$s • %2$s%%</string>
+    <string name="power_insight_notif_awake">Despierto: %1$s (%2$s%%)</string>
+    <string name="power_insight_notif_deep_sleep">Sueño profundo: %1$s (%2$s%%)</string>
+    <string name="power_insight_notif_charging">Cargando</string>
+    <string name="power_insight_notif_discharging">Descargando</string>
+    <string name="power_insight_alarm_full_title">Batería cargada por completo</string>
+    <string name="power_insight_alarm_full_text">El dispositivo está cargado al 100%</string>
+    <string name="power_insight_alarm_low_title">Alarma de batería baja</string>
+    <string name="power_insight_alarm_high_title">Aviso de nivel de batería</string>
+    <string name="power_insight_alarm_level_text">La batería ha llegado al %1$d%%</string>
+</resources>
