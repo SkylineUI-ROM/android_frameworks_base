@@ -64,6 +64,13 @@ public class SpoofManager {
     private static final String ACTIVATED_KEY = "spoof_activated";
     private static final String SETTINGS_PACKAGE = "com.android.settings";
 
+    // Per-feature kill switches, written by the Settings spoofing screen into
+    // Settings.System. A value that was never set means the feature runs, so a
+    // clean flash keeps the default-on behaviour; turning a switch off makes the
+    // matching config getters return nothing and drops the staged props.
+    private static final String PIF_ENABLED_KEY = "spoof_pif_enabled";
+    private static final String TRICKYSTORE_ENABLED_KEY = "spoof_trickystore_enabled";
+
     private static final String GMS_PACKAGE = "com.google.android.gms";
     private static final String VENDING_PACKAGE = "com.android.vending";
     private static final String[] GMS_FAMILY = {
@@ -128,6 +135,7 @@ public class SpoofManager {
     private final Context mContext;
     private ContentResolver mResolver;
     private ContentObserver mObserver;
+    private ContentObserver mEnabledObserver;
     private volatile boolean mReady = false;
 
     public SpoofManager(Context context) {
@@ -162,10 +170,34 @@ public class SpoofManager {
                     Settings.Secure.getUriFor(key), false, mObserver, UserHandle.USER_ALL);
         }
 
+        // The two per-feature switches live in Settings.System and aren't among the
+        // WATCHED_KEYS the config observer handles. Watch them separately so toggling
+        // either one takes effect live instead of only on the next GMS start.
+        mEnabledObserver = new ContentObserver(mHandler) {
+            @Override
+            public void onChange(boolean selfChange, Uri uri) {
+                if (uri == null) return;
+                final String last = uri.getLastPathSegment();
+                if (PIF_ENABLED_KEY.equals(last)) {
+                    onPifEnabledChanged();
+                } else if (TRICKYSTORE_ENABLED_KEY.equals(last)) {
+                    // The TrickyStore getters are gated on the switch, so restart the
+                    // GMS family to make DroidGuard and Play Store re-fetch.
+                    killGmsFamily();
+                    Log.i(TAG, "TrickyStore switch changed, restarted GMS");
+                }
+            }
+        };
+        mResolver.registerContentObserver(Settings.System.getUriFor(PIF_ENABLED_KEY),
+                false, mEnabledObserver, UserHandle.USER_ALL);
+        mResolver.registerContentObserver(Settings.System.getUriFor(TRICKYSTORE_ENABLED_KEY),
+                false, mEnabledObserver, UserHandle.USER_ALL);
+
         mActivated = Settings.Secure.getIntForUser(
                 mResolver, ACTIVATED_KEY, 0, UserHandle.USER_SYSTEM) != 0;
         if (mActivated) {
             seedDefaultTargetsIfUnset();
+            seedDefaultPifConfigIfUnset();
             stagePifPropOverrides(getCached(Settings.Secure.SPOOF_PIF_CONFIG));
         } else {
             Log.i(TAG, "Spoofing off until Settings is opened for the first time");
@@ -245,6 +277,7 @@ public class SpoofManager {
         PlayIntegritySpoofService.getInstance().loadConfig();
         TrickyStoreService.getInstance().initialize();
         seedDefaultTargetsIfUnset();
+        seedDefaultPifConfigIfUnset();
         stagePifPropOverrides(getCached(Settings.Secure.SPOOF_PIF_CONFIG));
         killGmsFamily();
     }
@@ -296,6 +329,30 @@ public class SpoofManager {
     }
 
     /**
+     * Called when the PIF switch is toggled. stagePifPropOverrides already treats
+     * the switch being off as an empty config and clears the staged props, so this
+     * just re-runs it and restarts the GMS family so DroidGuard drops (or picks up)
+     * the spoofed identity right away.
+     */
+    private void onPifEnabledChanged() {
+        if (mActivated) {
+            stagePifPropOverrides(getCached(Settings.Secure.SPOOF_PIF_CONFIG));
+        }
+        killGmsFamily();
+        Log.i(TAG, "PIF switch changed (enabled=" + isPifEnabled() + ")");
+    }
+
+    private boolean isPifEnabled() {
+        return Settings.System.getIntForUser(
+                mResolver, PIF_ENABLED_KEY, 1, UserHandle.USER_SYSTEM) != 0;
+    }
+
+    private boolean isTrickyStoreEnabled() {
+        return Settings.System.getIntForUser(
+                mResolver, TRICKYSTORE_ENABLED_KEY, 1, UserHandle.USER_SYSTEM) != 0;
+    }
+
+    /**
      * Empties the staged PIF props and puts the real values back into the
      * overrides. A property can't be deleted once set, and an empty staging
      * prop counts as unset.
@@ -332,6 +389,52 @@ public class SpoofManager {
                 mResolver, Settings.Secure.SPOOF_TRICKYSTORE_TARGET,
                 TrickyStoreService.DEFAULT_TARGET_LIST, UserHandle.USER_SYSTEM);
         Log.i(TAG, "Seeded default TrickyStore targets");
+    }
+
+    // Default PIF identity used when the user hasn't imported one. A recent Pixel
+    // beta fingerprint is enough for BASIC integrity on its own; DEVICE integrity
+    // still needs a valid keybox, which is never shipped and stays per-user. Keyed
+    // to spoof only the build/props (not the provider, signature or vending fields),
+    // which is what passes with a keybox loaded. Update the fingerprint and patch
+    // level when the beta they come from stops being accepted.
+    private static final String DEFAULT_PIF_CONFIG = String.join("\n",
+            "{",
+            "  \"spoofBuild\": \"1\",",
+            "  \"spoofProps\": \"1\",",
+            "  \"spoofProvider\": \"0\",",
+            "  \"spoofSignature\": \"0\",",
+            "  \"spoofVendingFinger\": \"0\",",
+            "  \"spoofVendingSdk\": \"0\",",
+            "  \"verboseLogs\": \"0\",",
+            "  \"MANUFACTURER\": \"Google\",",
+            "  \"BRAND\": \"google\",",
+            "  \"MODEL\": \"Pixel 9\",",
+            "  \"PRODUCT\": \"tokay_beta\",",
+            "  \"DEVICE\": \"tokay\",",
+            "  \"FINGERPRINT\": \"google/tokay_beta/tokay:17/DP11.261109.014/17195202:user/release-keys\",",
+            "  \"RELEASE\": \"17\",",
+            "  \"ID\": \"DP11.261109.014\",",
+            "  \"SECURITY_PATCH\": \"2026-12-05\",",
+            "  \"DEVICE_INITIAL_SDK_INT\": \"34\",",
+            "  \"ro.board.first_api_level\": \"34\"",
+            "}");
+
+    /**
+     * Seeds the default PIF config into a setting that was never set, mirroring
+     * seedDefaultTargetsIfUnset: a fresh install spoofs a recent Pixel without
+     * anyone importing a pif.json, while an empty string (the user reset or
+     * cleared it on purpose) is left alone.
+     */
+    private void seedDefaultPifConfigIfUnset() {
+        String current = Settings.Secure.getStringForUser(
+                mResolver, Settings.Secure.SPOOF_PIF_CONFIG, UserHandle.USER_SYSTEM);
+        if (current != null) return;
+
+        Settings.Secure.putStringForUser(
+                mResolver, Settings.Secure.SPOOF_PIF_CONFIG,
+                DEFAULT_PIF_CONFIG, UserHandle.USER_SYSTEM);
+        refreshKey(Settings.Secure.SPOOF_PIF_CONFIG);
+        Log.i(TAG, "Seeded default PIF config");
     }
 
     /**
@@ -410,6 +513,10 @@ public class SpoofManager {
      * is staged, so DroidGuard reads the real values.
      */
     private void stagePifPropOverrides(String config) {
+        if (!isPifEnabled()) {
+            clearPifPropOverrides();
+            return;
+        }
         final Map<String, String> fields = parsePifConfig(config);
         if (!isSpoofPropsEnabled(fields)) {
             clearPifPropOverrides();
@@ -839,28 +946,28 @@ public class SpoofManager {
     }
 
     public String getPifConfig(int callingUid) {
-        if (!mActivated || !isPifCaller(callingUid)) {
+        if (!mActivated || !isPifEnabled() || !isPifCaller(callingUid)) {
             return null;
         }
         return getCached(Settings.Secure.SPOOF_PIF_CONFIG);
     }
 
     public String getTrickyStoreTarget(int callingUid) {
-        if (!mActivated || !isTrickyStoreCaller(callingUid)) {
+        if (!mActivated || !isTrickyStoreEnabled() || !isTrickyStoreCaller(callingUid)) {
             return null;
         }
         return getCached(Settings.Secure.SPOOF_TRICKYSTORE_TARGET);
     }
 
     public String getTrickyStoreKeyBox(int callingUid) {
-        if (!mActivated || !isTrickyStoreCaller(callingUid)) {
+        if (!mActivated || !isTrickyStoreEnabled() || !isTrickyStoreCaller(callingUid)) {
             return null;
         }
         return getCached(Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX);
     }
 
     public String getTrickyStorePatch(int callingUid) {
-        if (!mActivated || !isTrickyStoreCaller(callingUid)) {
+        if (!mActivated || !isTrickyStoreEnabled() || !isTrickyStoreCaller(callingUid)) {
             return null;
         }
         return getCached(Settings.Secure.SPOOF_TRICKYSTORE_PATCH);
