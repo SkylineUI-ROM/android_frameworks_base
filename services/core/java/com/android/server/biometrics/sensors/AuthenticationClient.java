@@ -418,12 +418,13 @@ public abstract class AuthenticationClient<T, O extends AuthenticateOptions>
     }
 
     protected int getRequestReason() {
-        if (isKeyguard()) {
-            return BiometricRequestConstants.REASON_AUTH_KEYGUARD;
-        } else if (isBiometricPrompt()) {
-            // BP reason always takes precedent over settings, since callers from within
-            // settings can always invoke BP.
+        if (isBiometricPrompt()) {
+            // BP reason always takes precedent over keyguard and settings. Keyguard itself never
+            // uses BiometricPrompt, but other SystemUI activities (which share the keyguard
+            // package) do, and they need the regular BP overlay to receive sensor touches.
             return BiometricRequestConstants.REASON_AUTH_BP;
+        } else if (isKeyguard()) {
+            return BiometricRequestConstants.REASON_AUTH_KEYGUARD;
         } else if (isSettings()) {
             // This is pretty much only for FingerprintManager#authenticate usage from
             // FingerprintSettings.
