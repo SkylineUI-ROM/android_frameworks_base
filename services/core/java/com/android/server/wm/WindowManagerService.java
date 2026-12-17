@@ -866,6 +866,8 @@ public class WindowManagerService extends IWindowManager.Stub
                 Settings.Secure.getUriFor(SKYLINEUI_HIDE_SCREENSHOT_DETECTION);
         private final Uri mHideScreenRecordingDetectionUri =
                 Settings.Secure.getUriFor(SKYLINEUI_HIDE_SCREEN_RECORDING_DETECTION);
+        private final Uri mAllowSecureCaptureUri =
+                Settings.Secure.getUriFor(SKYLINEUI_ALLOW_SECURE_CAPTURE);
 
         public SettingsObserver() {
             super(new Handler());
@@ -875,6 +877,8 @@ public class WindowManagerService extends IWindowManager.Stub
             resolver.registerContentObserver(mHideScreenshotDetectionUri, false, this,
                     UserHandle.USER_ALL);
             resolver.registerContentObserver(mHideScreenRecordingDetectionUri, false, this,
+                    UserHandle.USER_ALL);
+            resolver.registerContentObserver(mAllowSecureCaptureUri, false, this,
                     UserHandle.USER_ALL);
             resolver.registerContentObserver(mWindowAnimationScaleUri, false, this,
                     UserHandle.USER_ALL);
@@ -944,7 +948,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 return;
             }
 
-            if (mDisableSecureWindowsUri.equals(uri)) {
+            if (mDisableSecureWindowsUri.equals(uri) || mAllowSecureCaptureUri.equals(uri)) {
                 updateDisableSecureWindows();
                 return;
             }
@@ -1081,17 +1085,19 @@ public class WindowManagerService extends IWindowManager.Stub
         }
 
         void updateDisableSecureWindows() {
-            if (!SystemProperties.getBoolean(SYSTEM_DEBUGGABLE, false)) {
-                return;
+            boolean disableSecureWindows = false;
+            if (SystemProperties.getBoolean(SYSTEM_DEBUGGABLE, false)) {
+                try {
+                    disableSecureWindows = Settings.Secure.getIntForUser(
+                            mContext.getContentResolver(),
+                            Settings.Secure.DISABLE_SECURE_WINDOWS, 0) != 0;
+                } catch (Settings.SettingNotFoundException e) {
+                    disableSecureWindows = false;
+                }
             }
-
-            boolean disableSecureWindows;
-            try {
-                disableSecureWindows = Settings.Secure.getIntForUser(mContext.getContentResolver(),
-                        Settings.Secure.DISABLE_SECURE_WINDOWS, 0) != 0;
-            } catch (Settings.SettingNotFoundException e) {
-                disableSecureWindows = false;
-            }
+            // SkylineUI Lab: the user can let captures show protected windows on any build.
+            disableSecureWindows |= Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    SKYLINEUI_ALLOW_SECURE_CAPTURE, 0, mCurrentUserId) != 0;
             if (mDisableSecureWindows == disableSecureWindows) {
                 return;
             }
@@ -1314,6 +1320,8 @@ public class WindowManagerService extends IWindowManager.Stub
     /** SkylineUI Lab: do not tell apps that they are being screen recorded. */
     static final String SKYLINEUI_HIDE_SCREEN_RECORDING_DETECTION =
             "skylineui_hide_screen_recording_detection";
+    /** SkylineUI Lab: let screenshots and recordings show FLAG_SECURE windows. */
+    static final String SKYLINEUI_ALLOW_SECURE_CAPTURE = "skylineui_allow_secure_capture";
     volatile boolean mHideScreenshotDetection = false;
     volatile boolean mHideScreenRecordingDetection = false;
 
@@ -4221,6 +4229,7 @@ public class WindowManagerService extends IWindowManager.Stub
             // is correctly re-evaluated and applied for the new user.
             mSettingsObserver.updateMagnifyIme();
             mSettingsObserver.updateHideCaptureDetection();
+            mSettingsObserver.updateDisableSecureWindows();
         }
     }
 
