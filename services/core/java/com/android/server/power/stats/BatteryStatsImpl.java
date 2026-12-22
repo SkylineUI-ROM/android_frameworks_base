@@ -5711,28 +5711,30 @@ public class BatteryStatsImpl extends BatteryStats {
         }
     }
 
-    @GuardedBy("this")
     private void registerUsbStateReceiver(Context context) {
-        final IntentFilter usbStateFilter = new IntentFilter();
-        usbStateFilter.addAction(UsbManager.ACTION_USB_STATE);
-        context.registerReceiver(new BroadcastReceiver() {
+        final IntentFilter usbStateFilter = new IntentFilter(UsbManager.ACTION_USB_STATE);
+        final Intent usbState = context.registerReceiver(new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                final boolean state = intent.getBooleanExtra(UsbManager.USB_CONNECTED, false);
-                synchronized (BatteryStatsImpl.this) {
-                    noteUsbConnectionStateLocked(state, mClock.elapsedRealtime(),
-                            mClock.uptimeMillis());
-                }
+                scheduleUsbConnectionState(intent.getBooleanExtra(UsbManager.USB_CONNECTED, false),
+                        false);
             }
         }, usbStateFilter);
-        synchronized (this) {
-            if (mUsbDataState == USB_DATA_UNKNOWN) {
-                final Intent usbState = context.registerReceiver(null, usbStateFilter);
-                final boolean initState = usbState != null && usbState.getBooleanExtra(
-                        UsbManager.USB_CONNECTED, false);
-                noteUsbConnectionStateLocked(initState, mClock.elapsedRealtime(),
-                        mClock.uptimeMillis());
-            }
+        scheduleUsbConnectionState(usbState != null && usbState.getBooleanExtra(
+                UsbManager.USB_CONNECTED, false), true);
+    }
+
+    private void scheduleUsbConnectionState(boolean connected, boolean initial) {
+        synchronized (mClock) {
+            final long elapsedRealtimeMs = mClock.elapsedRealtime();
+            final long uptimeMs = mClock.uptimeMillis();
+            mHandler.post(() -> {
+                synchronized (BatteryStatsImpl.this) {
+                    if (!initial || mUsbDataState == USB_DATA_UNKNOWN) {
+                        noteUsbConnectionStateLocked(connected, elapsedRealtimeMs, uptimeMs);
+                    }
+                }
+            });
         }
     }
 
