@@ -14,4 +14,6 @@
     <string name="skylineui_private_gallery_delete_confirm">¿Borrar este elemento para siempre?</string>
     <string name="skylineui_private_gallery_moved">Movido a la galería</string>
     <string name="skylineui_private_gallery_failed">No se pudo mover</string>
+    <!-- Title of the dialog that asks which launcher to use after a dirty install -->
+    <string name="skylineui_home_choose_title">Elige la app de inicio</string>
 </resources>
