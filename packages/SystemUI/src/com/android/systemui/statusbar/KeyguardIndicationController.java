@@ -1459,14 +1459,18 @@ public class KeyguardIndicationController {
          */
         @Override
         public void onRefreshBatteryInfo(BatteryStatus status) {
+            // Myron can report 100% while the gauge is still charging.
+            final boolean powerCharged = "myron".equals(android.os.Build.DEVICE)
+                    ? status.status == BatteryManager.BATTERY_STATUS_FULL
+                    : status.isCharged();
             boolean isChargingOrFull = status.status == BatteryManager.BATTERY_STATUS_CHARGING
-                    || status.isCharged();
+                    || powerCharged;
             boolean wasPluggedIn = mPowerPluggedIn;
             mPowerPluggedInWired = status.isPluggedInWired() && isChargingOrFull;
             mPowerPluggedInWireless = status.isPluggedInWireless() && isChargingOrFull;
             mPowerPluggedInDock = status.isPluggedInDock() && isChargingOrFull;
             mPowerPluggedIn = isPowerPluggedIn(status, isChargingOrFull);
-            mPowerCharged = status.isCharged();
+            mPowerCharged = powerCharged;
             mChargingWattage = status.maxChargingWattage;
             mChargingSpeed = status.getChargingSpeed(mContext);
             mChargingStatus = status.chargingStatus;
