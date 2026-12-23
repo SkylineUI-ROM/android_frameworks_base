@@ -17,6 +17,8 @@
 package com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel
 
 import android.content.Context
+import android.net.wifi.ScanResult
+import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.table.TableLogBuffer
@@ -47,29 +49,65 @@ import kotlinx.coroutines.flow.stateIn
  * [LocationBasedWifiViewModel.viewModelForLocation].
  */
 @SysUISingleton
-class WifiViewModel
-@Inject
-constructor(
+class WifiViewModel(
     connectivityConstants: ConnectivityConstants,
     private val context: Context,
     @WifiTableLog wifiTableLogBuffer: TableLogBuffer,
     interactor: WifiInteractor,
     @Background scope: CoroutineScope,
     wifiConstants: WifiConstants,
+    showBand: Flow<Boolean> = flowOf(false),
 ) : WifiViewModelCommon {
+    @Inject
+    constructor(
+        connectivityConstants: ConnectivityConstants,
+        context: Context,
+        @WifiTableLog wifiTableLogBuffer: TableLogBuffer,
+        interactor: WifiInteractor,
+        @Background scope: CoroutineScope,
+        wifiConstants: WifiConstants,
+        settings: SecureSettingsRepository,
+    ) : this(
+        connectivityConstants, context, wifiTableLogBuffer, interactor, scope, wifiConstants,
+        settings.boolSetting("skylineui_wifi_show_band"),
+    )
+
+    private fun WifiNetworkModel.Active.badge(showBand: Boolean): String =
+        if (showBand) {
+            when (frequencyMhz) {
+                in 2412..2484 -> "2.4"
+                in 5160..5885 -> "5"
+                5935, in 5955..7115 -> "6"
+                else -> ""
+            }
+        } else {
+            when (wifiStandard) {
+                ScanResult.WIFI_STANDARD_11N -> "4"
+                ScanResult.WIFI_STANDARD_11AC -> "5"
+                ScanResult.WIFI_STANDARD_11AX -> "6"
+                ScanResult.WIFI_STANDARD_11BE -> "7"
+                else -> ""
+            }
+        }
+
     override val wifiIcon: StateFlow<WifiIcon> =
         combine(
                 interactor.isEnabled,
                 interactor.isDefault,
                 interactor.isForceHidden,
                 interactor.wifiNetwork,
-            ) { isEnabled, isDefault, isForceHidden, wifiNetwork ->
+                showBand,
+            ) { isEnabled, isDefault, isForceHidden, wifiNetwork, useBand ->
                 if (!isEnabled || isForceHidden || wifiNetwork is WifiNetworkModel.CarrierMerged) {
                     return@combine WifiIcon.Hidden
                 }
 
                 // Don't show any hotspot info in the status bar.
-                val icon = WifiIcon.fromModel(wifiNetwork, context, showHotspotInfo = false)
+                val base = WifiIcon.fromModel(wifiNetwork, context, showHotspotInfo = false)
+                val icon =
+                    if (base is WifiIcon.Visible && wifiNetwork is WifiNetworkModel.Active) {
+                        WifiIcon.Visible(base.res, base.contentDescription, wifiNetwork.badge(useBand))
+                    } else base
 
                 return@combine when {
                     isDefault -> icon

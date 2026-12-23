@@ -41,6 +41,7 @@ import androidx.annotation.VisibleForTesting;
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable;
 import com.android.internal.util.ContrastColorUtil;
 import com.android.systemui.Dumpable;
+import com.android.systemui.SkylineSurface;
 import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.shared.NotificationAddXOnHoverToDismiss;
@@ -116,6 +117,21 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
     }
 
+    private final SkylineSurface mSkylineSurface = new SkylineSurface();
+    private final Runnable mRefreshSurface = this::invalidate;
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        SkylineSurface.add(getContext(), mRefreshSurface);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        SkylineSurface.remove(mRefreshSurface);
+        super.onDetachedFromWindow();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         float clipTop = Math.max(mClipTopAmount, mTopOverlap);
@@ -152,6 +168,10 @@ public class NotificationBackgroundView extends View implements Dumpable,
             } else if (mBackground != null) {
                 mBackground.setBounds(backgroundBounds);
                 mBackground.draw(canvas);
+            }
+            if (mBackgroundBlurDrawable != null || mBackground != null) {
+                mSkylineSurface.draw(canvas, backgroundBounds, mCornerRadii,
+                        getResources().getDisplayMetrics().density);
             }
 
             canvas.restore();
@@ -246,6 +266,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
             }
             drawable.setBounds(left, top, right, bottom);
             drawable.draw(canvas);
+            mSkylineSurface.draw(canvas, drawable.getBounds(), mCornerRadii,
+                    getResources().getDisplayMetrics().density);
         }
     }
 

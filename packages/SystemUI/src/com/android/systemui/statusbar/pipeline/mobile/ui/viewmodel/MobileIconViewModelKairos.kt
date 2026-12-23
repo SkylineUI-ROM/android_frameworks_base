@@ -270,15 +270,9 @@ private class CellularIconViewModelKairos(
         }
 
     private val showNetworkTypeIcon: KairosState<Boolean> =
-        combine(
-                iconInteractor.isDataConnected,
-                iconInteractor.isDataEnabled,
-                iconInteractor.alwaysShowDataRatIcon,
-                iconInteractor.mobileIsDefault,
-                iconInteractor.carrierNetworkChangeActive,
-            ) { dataConnected, dataEnabled, alwaysShow, mobileIsDefault, carrierNetworkChange ->
-                alwaysShow ||
-                    (!carrierNetworkChange && (dataEnabled && dataConnected && mobileIsDefault))
+        combine(iconInteractor.isInService, iconInteractor.carrierNetworkChangeActive) {
+                inService, changingCarrier ->
+                inService && !changingCarrier
             }
             .also {
                 onActivated {

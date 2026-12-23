@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.res.R
@@ -69,7 +70,6 @@ import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobil
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconSpacingSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconWidthFiveBarsSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconWidthFourBarsSp
-import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.RatIndicatorPaddingSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.RoamingIconHeightSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.RoamingIconPaddingTopSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.SecondaryBarHeightSp
@@ -100,27 +100,27 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
             )
         }
 
-        viewModel.networkTypeIcon?.let {
-            // Provide the RAT context needed for the resource overlays
-            val ratContext = viewModel.mobileContext ?: LocalContext.current
-            CompositionLocalProvider(LocalContext provides ratContext) {
-                val height = with(LocalDensity.current) { IconHeightSp.toDp() }
-                val paddingEnd = with(LocalDensity.current) { RatIndicatorPaddingSp.toDp() }
-                Image(
-                    painter = painterResource(it.resId),
-                    contentDescription = it.contentDescription?.load(),
-                    modifier = Modifier.height(height).padding(end = paddingEnd),
-                    colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
-                    contentScale = ContentScale.FillHeight,
-                )
-            }
-        }
-
         StackedMobileIcon(
             viewModel = dualSim,
             color = contentColor,
             contentDescription = viewModel.contentDescription,
         )
+
+        // SkylineUI: compact RAT badge raised next to the bars, like the Wi-Fi standard badge
+        viewModel.networkTypeIcon?.let {
+            // Provide the RAT context needed for the resource overlays
+            val ratContext = viewModel.mobileContext ?: LocalContext.current
+            CompositionLocalProvider(LocalContext provides ratContext) {
+                Image(
+                    painter = painterResource(it.resId),
+                    contentDescription = it.contentDescription?.load(),
+                    modifier =
+                        Modifier.offset(y = (-3).dp).height(6.dp),
+                    colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
+                    contentScale = ContentScale.FillHeight,
+                )
+            }
+        }
 
         if (viewModel.roaming) {
             val height = with(LocalDensity.current) { RoamingIconHeightSp.toDp() }

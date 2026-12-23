@@ -3652,6 +3652,7 @@ public class SettingsProvider extends ContentProvider {
             // Make sure the secure settings have an Android id set.
             SettingsState secureSettings = mSettingsStates.get(secureKey);
             ensureSecureSettingAndroidIdSetLocked(secureSettings);
+            ensureSecureSettingSearchAllEntrypointsSetLocked(secureSettings);
 
             // Ensure system settings loaded.
             final long systemKey = makeKey(SETTINGS_TYPE_SYSTEM, userId, deviceId);
@@ -4155,6 +4156,22 @@ public class SettingsProvider extends ContentProvider {
             } finally {
                 cursor.close();
             }
+        }
+
+        private void ensureSecureSettingSearchAllEntrypointsSetLocked(
+                SettingsState secureSettings) {
+            // Settings shows the config default when this is unset, but the launcher's
+            // contextual search entry points read an unset value as disabled. Store the
+            // default so both agree.
+            if (!secureSettings.getSettingLocked(
+                    Settings.Secure.SEARCH_ALL_ENTRYPOINTS_ENABLED).isNull()) {
+                return;
+            }
+            final boolean defaultValue = getContext().getResources().getBoolean(
+                    com.android.internal.R.bool.config_searchAllEntrypointsEnabledDefault);
+            secureSettings.insertSettingOverrideableByRestoreLocked(
+                    Settings.Secure.SEARCH_ALL_ENTRYPOINTS_ENABLED, defaultValue ? "1" : "0",
+                    null, true, SettingsState.SYSTEM_PACKAGE_NAME);
         }
 
         private void ensureSecureSettingAndroidIdSetLocked(SettingsState secureSettings) {

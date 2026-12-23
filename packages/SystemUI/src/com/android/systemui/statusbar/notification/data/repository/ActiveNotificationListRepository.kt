@@ -57,6 +57,12 @@ class ActiveNotificationListRepository @Inject constructor(dumpManager: DumpMana
     /** The key of the top unseen notification */
     val topUnseenNotificationKey = MutableStateFlow<String?>(null)
 
+    /**
+     * Skyline: package whose notifications the user revealed by tapping its icon in the lock
+     * screen notification shelf, or null.
+     */
+    val revealedPackage = MutableStateFlow<String?>(null)
+
     init {
         dumpManager.registerCriticalDumpable(this)
     }
@@ -66,6 +72,7 @@ class ActiveNotificationListRepository @Inject constructor(dumpManager: DumpMana
             println("hasFilteredOutSeenNotifications", hasFilteredOutSeenNotifications.value)
             println("topOngoingNotificationKey", topOngoingNotificationKey.value)
             println("topUnseenNotificationKey", topUnseenNotificationKey.value)
+            println("revealedPackage", revealedPackage.value)
             printSection("notifStats") {
                 val stats = notifStats.value
                 println("hasClearableSilentNotifs", stats.hasClearableSilentNotifs)

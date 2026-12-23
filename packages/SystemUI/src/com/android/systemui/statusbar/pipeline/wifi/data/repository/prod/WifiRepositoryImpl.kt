@@ -410,7 +410,10 @@ constructor(
                 WifiNetworkModel.HotspotDeviceType.NONE
             }
 
+        val connection = connectedInfo
         return WifiNetworkModel.Active.of(
+            frequencyMhz = connection?.frequencyMhz ?: 0,
+            wifiStandard = connection?.wifiStandard ?: 0,
             showExclamation = this.shouldShowXLevelIcon(),
             level = this.level,
             ssid = this.title,

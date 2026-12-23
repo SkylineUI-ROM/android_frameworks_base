@@ -299,7 +299,13 @@ public class PowerInsightService extends SystemService {
             if (level >= 0) {
                 mLastBatteryLevel = level;
                 mLastLevel = level;
-                if (isCharging && mChargingStartTime == 0) {
+                if (isCharging && (mChargingStartTime == 0 || mChargingEndTime != 0)) {
+                    mChargingScreenOnTime = 0;
+                    mChargingScreenOffTime = 0;
+                    mChargingScreenOnLevelCharged = 0;
+                    mChargingScreenOffLevelCharged = 0;
+                    mChargingScreenOnMahCharged = 0;
+                    mChargingScreenOffMahCharged = 0;
                     mChargingStartTime = System.currentTimeMillis();
                     mChargingStartLevel = level;
                     mChargingEndLevel = level;
@@ -415,6 +421,9 @@ public class PowerInsightService extends SystemService {
                 boolean wasPlugged = mIsPlugged;
                 boolean wasCharging = mIsCharging;
                 boolean wasFull = mIsBatteryFull;
+                if (isPlugged != wasPlugged || isCharging != wasCharging) {
+                    updateHistorySotLocked(wallNow, now);
+                }
 
                 flushDischargeTimeLocked(now);
                 flushChargingTimeLocked(now);
@@ -469,7 +478,8 @@ public class PowerInsightService extends SystemService {
                             }
                             mChargingPeakLevel = level;
                         }
-                    } else if (!mIsPlugged && mLastBatteryLevel != -1 && level < mLastBatteryLevel) {
+                    } else if (!wasPlugged && !wasCharging && !mIsPlugged
+                            && mLastBatteryLevel != -1 && level < mLastBatteryLevel) {
                         int drain = mLastBatteryLevel - level;
                         if (mIsScreenOn) {
                             mBatteryDrainOn += drain;
@@ -482,7 +492,7 @@ public class PowerInsightService extends SystemService {
                     if (!wasPlugged && isPlugged && resetOnPluggedEnabled) {
                         shouldResetPlugged = true;
                     }
-                    if (autoResetLevelEnabled && mLastBatteryLevel != -1
+                    if (autoResetLevelEnabled && isPlugged && isCharging && mLastBatteryLevel != -1
                             && level >= autoResetTarget && mLastBatteryLevel < autoResetTarget) {
                         shouldResetAutoLevel = true;
                     }
@@ -797,7 +807,7 @@ public class PowerInsightService extends SystemService {
             mLastHistoryUpdate = elapsedNow;
             return;
         }
-        if (!mIsScreenOn) {
+        if (!mIsScreenOn || mIsCharging || mIsPlugged) {
             mLastHistoryUpdate = elapsedNow;
             return;
         }

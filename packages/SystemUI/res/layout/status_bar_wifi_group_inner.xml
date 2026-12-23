@@ -59,6 +59,18 @@
                 android:layout_width="@dimen/status_bar_wifi_signal_size" />
         </FrameLayout>
 
+        <TextView
+            android:id="@+id/wifi_standard_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:translationY="-3dp"
+            android:textSize="8dp"
+            android:textStyle="bold"
+            android:includeFontPadding="false"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+
         <View
             android:id="@+id/wifi_signal_spacer"
             android:layout_width="@dimen/status_bar_wifi_signal_spacer_width"

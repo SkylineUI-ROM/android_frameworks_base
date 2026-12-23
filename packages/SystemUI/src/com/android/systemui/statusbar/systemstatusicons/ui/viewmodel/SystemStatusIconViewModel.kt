@@ -40,6 +40,7 @@ sealed interface SystemStatusIconViewModel {
 
     /** Model for the wifi icon, which could also contain activity in/out indicators. */
     interface Wifi : SystemStatusIconViewModel {
+        val badge: String get() = ""
         /**
          * [Icon] to be displayed on the right side of the status bar. This should be implemented as
          * a hydrated value.

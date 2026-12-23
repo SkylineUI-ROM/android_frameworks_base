@@ -13131,7 +13131,10 @@ public class BatteryStatsImpl extends BatteryStats {
         if (mBatteryStatsConfig.shouldResetOnUnplugHighBatteryLevel()) {
             // Allow resetting due to currently being at high battery level
             if (batteryStatus == BatteryManager.BATTERY_STATUS_FULL) return true;
-            if (batteryLevel >= mBatteryStatsConfig.getHighBatteryLevelAfterCharge()) return true;
+            if (batteryLevel >= mBatteryStatsConfig.getHighBatteryLevelAfterCharge()
+                    && mDischargePlugLevel >= 0 && batteryLevel > mDischargePlugLevel) {
+                return true;
+            }
         }
         if (mBatteryStatsConfig.shouldResetOnUnplugAfterSignificantCharge()) {
             // Allow resetting after a significant charge (from a very low level to a now very

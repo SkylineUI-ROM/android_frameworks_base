@@ -416,7 +416,15 @@ constructor(
             if (counter != null) {
                 bucket =
                     (currentNotification as? ExpandableNotificationRow)?.entryAdapter?.sectionBucket
-                counter.incrementForBucket(bucket)
+                // Skyline: every notification of the app revealed from the shelf may show.
+                val revealedPackage = seenNotificationsInteractor.revealedPackage.value
+                val isRevealed =
+                    revealedPackage != null &&
+                        (currentNotification as? ExpandableNotificationRow)
+                            ?.entryAdapter
+                            ?.sbn
+                            ?.packageName == revealedPackage
+                if (!isRevealed) counter.incrementForBucket(bucket)
             }
 
             val forceIntoShelf = counter?.shouldForceIntoShelf() ?: false

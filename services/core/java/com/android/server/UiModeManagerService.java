@@ -1753,8 +1753,13 @@ final class UiModeManagerService extends SystemService {
         int callingUserId = UserHandle.getUserId(callingUid);
         final long ident = Binder.clearCallingIdentity();
         try {
-            return getContext().getPackageManager().getPackageUidAsUser(packageName,
-                    callingUserId) == callingUid;
+            final int packageUid = getContext().getPackageManager().getPackageUidAsUser(
+                    packageName, callingUserId);
+            // Apps such as Android System Intelligence run parts of themselves in a Private
+            // Compute Core sandbox, whose UID differs from the package UID.
+            return packageUid == callingUid
+                    || (Process.isPrivateComputeCoreUid(callingUid)
+                            && UserHandle.isSameAppIdWithPcc(packageUid, callingUid));
         } catch (PackageManager.NameNotFoundException e) {
             return false;
         } finally {

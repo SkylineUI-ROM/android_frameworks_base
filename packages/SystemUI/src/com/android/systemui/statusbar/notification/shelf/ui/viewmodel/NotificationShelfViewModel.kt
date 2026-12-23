@@ -59,4 +59,9 @@ constructor(
     fun onShelfClicked() {
         interactor.goToLockedShadeFromShelf()
     }
+
+    /** Skyline: the user clicked the shelf over the icon of [tappedPackage] (null: no icon). */
+    fun onShelfClicked(tappedPackage: String?) {
+        interactor.onShelfClicked(tappedPackage)
+    }
 }

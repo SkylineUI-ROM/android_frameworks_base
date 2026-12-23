@@ -37,6 +37,7 @@ import com.android.systemui.util.mockito.mock
 import com.google.common.truth.Truth.assertThat
 import junit.framework.Assert.assertFalse
 import junit.framework.Assert.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
@@ -66,6 +67,7 @@ class MobileIconsViewModelTest : SysuiTestCase() {
     @Mock private lateinit var logger: MobileViewLogger
     @Mock private lateinit var verboseLogger: VerboseMobileViewLogger
 
+    private val disableCombinedIcon = MutableStateFlow(true)
     private val testDispatcher = UnconfinedTestDispatcher()
     private val testScope = TestScope(testDispatcher)
 
@@ -85,6 +87,7 @@ class MobileIconsViewModelTest : SysuiTestCase() {
                 },
                 logcatTableLogBuffer(kosmos, "summaryLogger"),
                 testScope.backgroundScope,
+                disableCombinedIcon,
             )
 
         interactor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
@@ -193,6 +196,7 @@ class MobileIconsViewModelTest : SysuiTestCase() {
             // Set the interactor to true to test APM
             interactor.isStackable.value = true
 
+            disableCombinedIcon.value = false
             // Enable APM
             kosmos.airplaneModeInteractor.setIsAirplaneMode(true)
 
@@ -203,7 +207,7 @@ class MobileIconsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun isStackable_apmDisabled_true() =
+    fun isStackable_tracksCombinedIconPreference() =
         testScope.runTest {
             var latest: Boolean? = null
             val job = underTest.isStackable.onEach { latest = it }.launchIn(this)
@@ -216,7 +220,11 @@ class MobileIconsViewModelTest : SysuiTestCase() {
 
             interactor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
 
+            assertThat(latest).isFalse()
+            disableCombinedIcon.value = false
             assertThat(latest).isTrue()
+            disableCombinedIcon.value = true
+            assertThat(latest).isFalse()
 
             job.cancel()
         }

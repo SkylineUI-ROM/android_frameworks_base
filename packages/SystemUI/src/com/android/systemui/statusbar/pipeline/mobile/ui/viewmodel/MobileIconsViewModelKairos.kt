@@ -63,8 +63,10 @@ import com.android.systemui.util.lifecycle.kairos.kairosBuilder
 import dagger.Provides
 import dagger.multibindings.ElementsIntoSet
 import javax.inject.Inject
+import javax.inject.Named
 import javax.inject.Provider
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * View model for describing the system's current mobile cellular connections. The result is a list
@@ -82,6 +84,7 @@ constructor(
     private val constants: ConnectivityConstants,
     private val logFactory: TableLogBufferFactory,
     private val context: Context,
+    @Named("disableCombinedIcon") disableCombinedIcon: Flow<Boolean> = flowOf(false),
 ) : KairosBuilder by kairosBuilder() {
 
     val activeSubscriptionId: State<Int?> =
@@ -111,7 +114,10 @@ constructor(
             icons.map { (_, icon) -> icon.isVisible }.combine { visStates -> visStates.all { it } }
         }
 
-    val isStackable: State<Boolean> = allOf(iconsAreAllVisible, interactor.isStackable)
+    val isStackable: State<Boolean> = buildState {
+        val allowCombined = disableCombinedIcon.toState(initialValue = true).map { !it }
+        allOf(iconsAreAllVisible, interactor.isStackable, allowCombined)
+    }
 
     @SuppressLint("FlowExposedFromViewModel") // not consumed by compose
     val isStackableFlow: Flow<Boolean> = buildColdConflatedFlow(isStackable)

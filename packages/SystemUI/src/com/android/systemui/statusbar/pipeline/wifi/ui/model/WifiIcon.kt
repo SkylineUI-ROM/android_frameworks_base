@@ -42,8 +42,11 @@ sealed interface WifiIcon : Diffable<WifiIcon> {
      * Represents a visible wifi icon that uses [res] as its image and [contentDescription] as its
      * description.
      */
-    class Visible(@DrawableRes val res: Int, val contentDescription: ContentDescription.Loaded) :
-        WifiIcon {
+    class Visible(
+        @DrawableRes val res: Int,
+        val contentDescription: ContentDescription.Loaded,
+        val badge: String = "",
+    ) : WifiIcon {
         val icon = Icon.Resource(res, contentDescription)
 
         override fun toString() = contentDescription.description.toString()

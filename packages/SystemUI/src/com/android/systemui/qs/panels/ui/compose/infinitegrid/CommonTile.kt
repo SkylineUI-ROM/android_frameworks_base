@@ -57,6 +57,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.android.systemui.SkylineSurface
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
@@ -248,9 +252,41 @@ fun SmallTileContent(
     val icon = iconProvider(context)
     val animatedColor by animateColorAsState(color, label = "QSTileIconColor")
     val sizeValue = size()
+    var surface by remember { mutableIntStateOf(0) }
+    DisposableEffect(context) {
+        val listener = Runnable { surface = SkylineSurface.style() }
+        SkylineSurface.add(context, listener)
+        onDispose { SkylineSurface.remove(listener) }
+    }
     val iconModifier =
         modifier
             .size({ sizeValue.roundToPx() }, { sizeValue.roundToPx() })
+            .drawWithCache {
+                if (surface == 0) return@drawWithCache onDrawBehind { }
+                val inset = 5.dp.toPx()
+                val edge = this.size.minDimension + 2 * inset
+                val origin = Offset(-inset, -inset)
+                val box = Size(edge, edge)
+                val radius = CornerRadius(edge * if (surface >= 16) .29f else .5f)
+                val shine = when (surface and 15) {
+                    1 -> Color(0xffdcf6ff)
+                    2 -> Color(0xffffddb5)
+                    else -> Color.White
+                }
+                val face = Brush.verticalGradient(
+                    listOf(shine.copy(alpha = .30f), Color.Transparent, Color.Black.copy(alpha = .19f)),
+                    startY = -inset, endY = edge - inset,
+                )
+                val rim = Brush.verticalGradient(
+                    listOf(shine.copy(alpha = .65f), Color.White.copy(alpha = .10f), Color.Black.copy(alpha = .40f)),
+                    startY = -inset, endY = edge - inset,
+                )
+                val stroke = Stroke(.85f.dp.toPx())
+                onDrawBehind {
+                    drawRoundRect(face, origin, box, radius)
+                    drawRoundRect(rim, origin, box, radius, style = stroke)
+                }
+            }
             .sysuiResTag(TEST_TAG_TILE_ICON)
 
     val loadedDrawable =

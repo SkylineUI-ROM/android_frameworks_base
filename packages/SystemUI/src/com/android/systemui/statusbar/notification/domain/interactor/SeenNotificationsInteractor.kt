@@ -29,6 +29,7 @@ import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
@@ -78,6 +79,33 @@ constructor(
     fun isTopUnseenNotification(entry: NotificationEntry?): Boolean =
         if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) false
         else entry != null && notificationListRepository.topUnseenNotificationKey.value == entry.key
+
+    /** Skyline: package revealed from the lock screen notification shelf, or null. */
+    val revealedPackage: StateFlow<String?> = notificationListRepository.revealedPackage
+
+    /** Skyline: reveal the notifications of [packageName] on the lock screen (null hides them). */
+    fun setRevealedPackage(packageName: String?) {
+        notificationListRepository.revealedPackage.value = packageName
+    }
+
+    /** Skyline: is [entry] from the package revealed from the lock screen notification shelf? */
+    fun isRevealedNotification(entry: NotificationEntry?): Boolean {
+        val packageName = notificationListRepository.revealedPackage.value ?: return false
+        return entry != null && entry.sbn.packageName == packageName
+    }
+
+    /**
+     * Skyline: whether the lock screen shows any notification row above the shelf because of
+     * minimalism (top ongoing, top unseen or a revealed package).
+     */
+    val hasLockScreenRowsAboveShelf: Flow<Boolean> =
+        combine(
+            notificationListRepository.topOngoingNotificationKey,
+            notificationListRepository.topUnseenNotificationKey,
+            notificationListRepository.revealedPackage,
+        ) { ongoing, unseen, revealed ->
+            ongoing != null || unseen != null || revealed != null
+        }
 
     fun dump(pw: IndentingPrintWriter) =
         with(pw) {

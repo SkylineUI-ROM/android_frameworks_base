@@ -156,12 +156,13 @@
                     android:layout_height="wrap_content"
                     android:layoutDirection="ltr"
                     android:gravity="center"
-                    android:paddingLeft="2dp"
                     >
                     <com.android.internal.statusbar.NetworkTraffic
                         android:id="@+id/network_traffic"
                         android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="2dp"
+                        android:includeFontPadding="false"
                         android:maxLines="2"
                         android:gravity="center"
                     />

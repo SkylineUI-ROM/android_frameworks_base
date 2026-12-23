@@ -20,6 +20,7 @@ import android.content.res.ColorStateList
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -54,6 +55,7 @@ object WifiViewBinder {
     fun bind(view: ViewGroup, viewModel: LocationBasedWifiViewModel): ModernStatusBarViewBinding {
         val groupView = view.requireViewById<ViewGroup>(R.id.wifi_group)
         val iconView = view.requireViewById<ImageView>(R.id.wifi_signal)
+        val badge = view.findViewById<TextView>(R.id.wifi_standard_badge)
         val dotView = view.requireViewById<StatusBarIconView>(R.id.status_bar_dot)
         val activityInView = view.requireViewById<ImageView>(R.id.wifi_in)
         val activityOutView = view.requireViewById<ImageView>(R.id.wifi_out)
@@ -97,6 +99,8 @@ object WifiViewBinder {
                         view.isVisible = wifiIcon is WifiIcon.Visible
                         if (wifiIcon is WifiIcon.Visible) {
                             IconViewBinder.bind(wifiIcon.icon, iconView)
+                            badge?.text = wifiIcon.badge
+                            badge?.isVisible = wifiIcon.badge.isNotEmpty()
                         }
                     }
                 }
@@ -105,6 +109,7 @@ object WifiViewBinder {
                     iconTint.collect { tint ->
                         val tintList = ColorStateList.valueOf(tint)
                         iconView.imageTintList = tintList
+                        badge?.setTextColor(tint)
                         activityInView.imageTintList = tintList
                         activityOutView.imageTintList = tintList
                         dotView.setDecorColor(tint)

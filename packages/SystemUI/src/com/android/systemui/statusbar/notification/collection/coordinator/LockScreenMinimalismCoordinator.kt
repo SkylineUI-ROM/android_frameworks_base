@@ -85,6 +85,25 @@ constructor(
         pipeline.addOnBeforeTransformGroupsListener(::pickOutTopUnseenNotifs)
         pipeline.addCollectionListener(collectionListener)
         scope.launch { trackLockScreenNotificationMinimalismSettingChanges() }
+        scope.launch {
+            // Skyline: re-section when the user reveals an app from the lock screen shelf.
+            seenNotificationsInteractor.revealedPackage.collect {
+                unseenNotifPromoter.invalidateList("revealed package changed")
+            }
+        }
+        statusBarStateController.addCallback(
+            object : StatusBarStateController.StateListener {
+                override fun onStateChanged(newState: Int) {
+                    if (newState != StatusBarState.KEYGUARD) {
+                        seenNotificationsInteractor.setRevealedPackage(null)
+                    }
+                }
+
+                override fun onDozingChanged(isDozing: Boolean) {
+                    if (isDozing) seenNotificationsInteractor.setRevealedPackage(null)
+                }
+            }
+        )
         dumpManager.registerDumpable(this)
     }
 
@@ -239,7 +258,10 @@ constructor(
                 if (!minimalismEnabled) return false
                 if (BundleUtil.isClassified(entry)) return false
                 return entry.anyEntry { notificationEntry ->
-                    seenNotificationsInteractor.isTopUnseenNotification(notificationEntry)
+                    seenNotificationsInteractor.isTopUnseenNotification(notificationEntry) ||
+                        // Skyline: show the app revealed from the lock screen shelf on top.
+                        (statusBarStateController.state == StatusBarState.KEYGUARD &&
+                            seenNotificationsInteractor.isRevealedNotification(notificationEntry))
                 }
             }
         }

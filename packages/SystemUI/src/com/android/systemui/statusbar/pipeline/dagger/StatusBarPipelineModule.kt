@@ -23,6 +23,7 @@ import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.LogBufferFactory
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.TableLogBufferFactory
+import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.statusbar.pipeline.airplane.ui.viewmodel.AirplaneModeViewModel
 import com.android.systemui.statusbar.pipeline.airplane.ui.viewmodel.AirplaneModeViewModelImpl
 import com.android.systemui.statusbar.pipeline.audio.data.repository.WiredAudioDeviceRepository
@@ -86,7 +87,9 @@ import dagger.Module
 import dagger.Provides
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
+import javax.inject.Named
 import javax.inject.Provider
+import kotlinx.coroutines.flow.Flow
 
 @Module(
     includes =
@@ -165,6 +168,11 @@ abstract class StatusBarPipelineModule {
     abstract fun bindCarrierConfigStartable(impl: CarrierConfigCoreStartable): CoreStartable
 
     companion object {
+        @Provides
+        @Named("disableCombinedIcon")
+        fun provideDisableCombinedIcon(settings: SecureSettingsRepository): Flow<Boolean> =
+            settings.boolSetting("skylineui_disable_combined_icon", defaultValue = true)
+
 
         @Provides
         fun carrierTextInteractor(

@@ -35,15 +35,18 @@ import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.util.kotlin.mapDirect
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import javax.inject.Named
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -63,6 +66,7 @@ constructor(
     private val constants: ConnectivityConstants,
     @MobileSummaryLog private val tableLogger: TableLogBuffer,
     @Background private val scope: CoroutineScope,
+    @Named("disableCombinedIcon") disableCombinedIcon: Flow<Boolean> = flowOf(false),
 ) {
 
     init {
@@ -102,8 +106,9 @@ constructor(
             )
 
     val isStackable: StateFlow<Boolean> =
-        combine(iconsAreAllVisible, interactor.isStackable) { isVisible, isStackable ->
-                isVisible && isStackable
+        combine(iconsAreAllVisible, interactor.isStackable, disableCombinedIcon) {
+                isVisible, isStackable, disabled ->
+                isVisible && isStackable && !disabled
             }
             .logDiffsForTable(
                 tableLogger,

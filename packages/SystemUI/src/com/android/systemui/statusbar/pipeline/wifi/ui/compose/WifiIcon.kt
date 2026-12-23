@@ -16,13 +16,15 @@
 
 package com.android.systemui.statusbar.pipeline.wifi.ui.compose
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.ActivityIndicators
 import com.android.systemui.statusbar.shared.ui.compose.StatusBarIcon
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
@@ -31,20 +33,26 @@ import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatu
 @Composable
 fun WifiIcon(viewModel: SystemStatusIconViewModel.Wifi, modifier: Modifier = Modifier) {
     val icon = viewModel.icon ?: return
-    Box(modifier = modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         if (viewModel.isActivityContainerVisible) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    ActivityIndicators(
-                        isActivityInVisible = viewModel.isActivityInVisible,
-                        isActivityOutVisible = viewModel.isActivityOutVisible,
-                        color = LocalContentColor.current,
-                    )
-                }
-                StatusBarIcon(icon = icon)
+            Column {
+                ActivityIndicators(
+                    isActivityInVisible = viewModel.isActivityInVisible,
+                    isActivityOutVisible = viewModel.isActivityOutVisible,
+                    color = LocalContentColor.current,
+                )
             }
-        } else {
-            StatusBarIcon(icon = icon)
+        }
+        StatusBarIcon(icon = icon)
+        if (viewModel.badge.isNotEmpty()) {
+            Text(
+                text = viewModel.badge,
+                modifier = Modifier.align(Alignment.Top),
+                fontSize = 8.sp,
+                lineHeight = 9.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
         }
     }
 }

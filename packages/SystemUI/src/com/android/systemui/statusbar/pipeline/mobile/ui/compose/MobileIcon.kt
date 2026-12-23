@@ -18,7 +18,6 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.compose
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
@@ -107,22 +107,18 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
         }
     }
 
-    networkTypeIcon?.let { networkIcon ->
-        val height = with(LocalDensity.current) { MobileIconDimensions.IconHeightSp.toDp() }
-        Box(modifier = Modifier.height(height), contentAlignment = Alignment.Center) {
-            Image(
-                painter = painterResource(networkIcon.resId),
-                contentDescription = networkIcon.contentDescription?.load(),
-                modifier = Modifier.height(height),
-                colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
-                contentScale = ContentScale.FillHeight,
-            )
-        }
-    }
-
-    Spacer(Modifier.size(spacing))
-
     MobileSignalIcon(viewModel = iconModel, color = contentColor)
+
+    networkTypeIcon?.let { networkIcon ->
+        Spacer(Modifier.width(1.dp))
+        Image(
+            painter = painterResource(networkIcon.resId),
+            contentDescription = networkIcon.contentDescription?.load(),
+            modifier = Modifier.height(6.dp).offset(y = (-3).dp),
+            colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
+            contentScale = ContentScale.FillHeight,
+        )
+    }
 
     if (roaming) {
         Spacer(Modifier.size(spacing))

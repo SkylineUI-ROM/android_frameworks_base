@@ -21,7 +21,10 @@ import com.android.app.tracing.traceSection
 import com.android.systemui.Flags
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import android.view.MotionEvent
+import android.view.View
 import com.android.systemui.statusbar.NotificationShelf
+import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerShelfViewBinder
 import com.android.systemui.statusbar.notification.row.ui.viewbinder.ActivatableNotificationViewBinder
 import com.android.systemui.statusbar.notification.shelf.ui.viewmodel.NotificationShelfViewModel
@@ -61,10 +64,38 @@ object NotificationShelfViewBinder {
         viewModel: NotificationShelfViewModel,
     ) {
         try {
-            shelf.setOnClickListener { viewModel.onShelfClicked() }
+            // Skyline: remember where the finger went down, to know which icon was tapped.
+            var downRawX = Float.NaN
+            shelf.setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) downRawX = event.rawX
+                false
+            }
+            shelf.setOnClickListener { viewModel.onShelfClicked(tappedPackage(shelf, downRawX)) }
             awaitCancellation()
         } finally {
             shelf.setOnClickListener(null)
+            shelf.setOnTouchListener(null)
         }
+    }
+
+    /** Skyline: package of the shelf icon closest to [rawX], if the tap landed on an icon. */
+    private fun tappedPackage(shelf: NotificationShelf, rawX: Float): String? {
+        if (rawX.isNaN()) return null
+        val icons = shelf.shelfIcons ?: return null
+        val location = IntArray(2)
+        var best: StatusBarIconView? = null
+        var bestDistance = Float.MAX_VALUE
+        for (i in 0 until icons.childCount) {
+            val icon = icons.getChildAt(i) as? StatusBarIconView ?: continue
+            if (icon.visibility != View.VISIBLE || icon.alpha <= 0f || icon.width == 0) continue
+            icon.getLocationOnScreen(location)
+            val width = icon.width * icon.scaleX
+            val distance = kotlin.math.abs(location[0] + width / 2f - rawX)
+            if (distance <= width && distance < bestDistance) {
+                best = icon
+                bestDistance = distance
+            }
+        }
+        return best?.notification?.packageName
     }
 }

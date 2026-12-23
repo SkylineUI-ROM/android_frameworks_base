@@ -171,6 +171,8 @@ import com.android.systemui.statusbar.notification.PropertyAnimator;
 import com.android.systemui.statusbar.notification.ViewGroupFadeHelper;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor;
+import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor;
+import com.android.systemui.statusbar.notification.shared.NotificationMinimalism;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpTouchHelper;
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener;
@@ -562,6 +564,11 @@ public final class NotificationPanelViewController implements
     private final DreamingToLockscreenTransitionViewModel mDreamingToLockscreenTransitionViewModel;
     private final SharedNotificationContainerInteractor mSharedNotificationContainerInteractor;
     private final ActiveNotificationsInteractor mActiveNotificationsInteractor;
+    private final SeenNotificationsInteractor mSeenNotificationsInteractor;
+    /** Skyline: lock screen notification minimalism setting. */
+    private boolean mLockScreenMinimalism;
+    /** Skyline: minimalism shows notification rows above the shelf (unseen, ongoing, revealed). */
+    private boolean mLockScreenRowsAboveShelf;
     private final KeyguardTransitionInteractor mKeyguardTransitionInteractor;
     private final KeyguardInteractor mKeyguardInteractor;
     private final PowerInteractor mPowerInteractor;
@@ -654,6 +661,7 @@ public final class NotificationPanelViewController implements
             ActivityStarter activityStarter,
             SharedNotificationContainerInteractor sharedNotificationContainerInteractor,
             ActiveNotificationsInteractor activeNotificationsInteractor,
+            SeenNotificationsInteractor seenNotificationsInteractor,
             ShadeAnimationInteractor shadeAnimationInteractor,
             DeviceEntryFaceAuthInteractor deviceEntryFaceAuthInteractor,
             SplitShadeStateController splitShadeStateController,
@@ -687,6 +695,7 @@ public final class NotificationPanelViewController implements
         mKeyguardTransitionInteractor = keyguardTransitionInteractor;
         mSharedNotificationContainerInteractor = sharedNotificationContainerInteractor;
         mActiveNotificationsInteractor = activeNotificationsInteractor;
+        mSeenNotificationsInteractor = seenNotificationsInteractor;
         mKeyguardInteractor = keyguardInteractor;
         mPowerInteractor = powerInteractor;
         mClockPositionAlgorithm = keyguardClockPositionAlgorithm;
@@ -970,6 +979,23 @@ public final class NotificationPanelViewController implements
                 mBrightnessMirrorShowingRepository.isShowing(),
                 this::onBrightnessMirrorShowingChanged
         );
+        if (NotificationMinimalism.isEnabled()) {
+            // Skyline: keep the large clock while notifications are only icons in the shelf.
+            collectFlow(mView,
+                    mSeenNotificationsInteractor.isLockScreenNotificationMinimalismEnabled(),
+                    enabled -> {
+                        mLockScreenMinimalism = enabled;
+                        positionClockAndNotifications();
+                    },
+                    mMainDispatcher);
+            collectFlow(mView,
+                    mSeenNotificationsInteractor.getHasLockScreenRowsAboveShelf(),
+                    rowsAboveShelf -> {
+                        mLockScreenRowsAboveShelf = rowsAboveShelf;
+                        positionClockAndNotifications();
+                    },
+                    mMainDispatcher);
+        }
     }
 
     private void onBrightnessMirrorShowingChanged(boolean isShowing) {
@@ -1212,10 +1238,23 @@ public final class NotificationPanelViewController implements
     }
 
     private ClockSize computeDesiredClockSizeForSingleShade() {
-        if (hasVisibleNotifications()) {
+        if (hasVisibleNotifications() && !keepLargeClockWithShelfOnly()) {
             return ClockSize.SMALL;
         }
         return ClockSize.LARGE;
+    }
+
+    /**
+     * Skyline: with lock screen notification minimalism, notifications that are only icons in
+     * the shelf don't need the space of the large clock. Shrink it only when a notification row
+     * is shown above the shelf (unseen, ongoing or revealed by tapping its icon) or media plays.
+     */
+    private boolean keepLargeClockWithShelfOnly() {
+        return NotificationMinimalism.isEnabled()
+                && mLockScreenMinimalism
+                && mBarState == StatusBarState.KEYGUARD
+                && !mLockScreenRowsAboveShelf
+                && !mMediaDataManager.hasActiveMedia();
     }
 
     private ClockSize computeDesiredClockSizeForSplitShade() {

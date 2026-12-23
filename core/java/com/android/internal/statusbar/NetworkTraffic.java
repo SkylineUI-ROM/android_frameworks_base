@@ -46,6 +46,7 @@ public class NetworkTraffic extends TextView {
     private static final String CLAT_PREFIX = "v4-";
 
     private static final int MODE_DISABLED = 0;
+    private static final String DUAL_TRAFFIC = "skylineui_dual_traffic";
     private static final int MODE_UPSTREAM_ONLY = 1;
     private static final int MODE_DOWNSTREAM_ONLY = 2;
     private static final int MODE_UPSTREAM_AND_DOWNSTREAM = 3;
@@ -74,6 +75,7 @@ public class NetworkTraffic extends TextView {
     private final SettingsObserver mObserver;
 
     private int mMode = MODE_DISABLED;
+    private boolean mDualTraffic;
     private boolean mNetworkTrafficIsVisible;
     private long mTxKbps;
     private long mRxKbps;
@@ -161,6 +163,10 @@ public class NetworkTraffic extends TextView {
                 for (String iface : ifaces) {
                     final long ifaceTxBytes = TrafficStats.getTxBytes(iface);
                     final long ifaceRxBytes = TrafficStats.getRxBytes(iface);
+                    if (ifaceTxBytes == TrafficStats.UNSUPPORTED
+                            || ifaceRxBytes == TrafficStats.UNSUPPORTED) {
+                        continue;
+                    }
                     if (DEBUG) {
                         Log.d(TAG,
                                 "adding stats from interface " + iface + " txbytes " + ifaceTxBytes
@@ -201,7 +207,10 @@ public class NetworkTraffic extends TextView {
                     setVisibility(GONE);
                 } else {
                     StringBuilder output = new StringBuilder();
-                    if (showUpstream && showDownstream) {
+                    if (mDualTraffic) {
+                        output.append('↑').append(formatCompact(mTxKbps))
+                                .append('\n').append('↓').append(formatCompact(mRxKbps));
+                    } else if (showUpstream && showDownstream) {
                         output.append(formatOutput(mTxKbps + mRxKbps));
                     } else if (showUpstream) {
                         // Get information for uplink ready so the line return can be added
@@ -225,6 +234,16 @@ public class NetworkTraffic extends TextView {
                     mTrafficHandler.sendEmptyMessageDelayed(
                             MESSAGE_TYPE_PERIODIC_REFRESH, REFRESH_INTERVAL);
                 }
+            }
+
+            private String formatCompact(long kbps) {
+                if (kbps < 8000) {
+                    return (kbps / 8) + " KB/s";
+                }
+                if (kbps < 80000) {
+                    return String.format("%.1f MB/s", kbps / 8000f);
+                }
+                return Math.round(kbps / 8000f) + " MB/s";
             }
 
             private String formatOutput(long kbps) {
@@ -387,6 +406,8 @@ public class NetworkTraffic extends TextView {
 
         void observe() {
             ContentResolver resolver = mContext.getContentResolver();
+            resolver.registerContentObserver(Settings.Secure.getUriFor(DUAL_TRAFFIC), false,
+                    this, UserHandle.USER_ALL);
             resolver.registerContentObserver(
                     Settings.Secure.getUriFor(Settings.Secure.NETWORK_TRAFFIC_MODE), false, this,
                     UserHandle.USER_ALL);
@@ -415,8 +436,13 @@ public class NetworkTraffic extends TextView {
     private void updateSettings() {
         ContentResolver resolver = mContext.getContentResolver();
 
-        mMode = Settings.Secure.getInt(resolver, Settings.Secure.NETWORK_TRAFFIC_MODE, 0);
-        mAutoHide =
+        mDualTraffic = Settings.Secure.getIntForUser(resolver, DUAL_TRAFFIC, 0,
+                UserHandle.USER_CURRENT) != 0
+                && TrafficStats.getTotalRxBytes() != TrafficStats.UNSUPPORTED
+                && TrafficStats.getTotalTxBytes() != TrafficStats.UNSUPPORTED;
+        mMode = mDualTraffic ? MODE_UPSTREAM_AND_DOWNSTREAM
+                : Settings.Secure.getInt(resolver, Settings.Secure.NETWORK_TRAFFIC_MODE, 0);
+        mAutoHide = !mDualTraffic &&
                 Settings.Secure.getInt(resolver, Settings.Secure.NETWORK_TRAFFIC_AUTOHIDE, 0) == 1;
         mUnits = Settings.Secure.getInt(
                 resolver, Settings.Secure.NETWORK_TRAFFIC_UNITS, UNITS_KILOBYTES);

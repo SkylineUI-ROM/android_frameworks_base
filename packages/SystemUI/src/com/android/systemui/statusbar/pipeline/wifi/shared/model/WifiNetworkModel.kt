@@ -243,6 +243,8 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
          * isn't a hotspot connection.
          */
         val hotspotDeviceType: HotspotDeviceType,
+        val frequencyMhz: Int,
+        val wifiStandard: Int,
     ) : WifiNetworkModel() {
         companion object {
             /**
@@ -255,11 +257,13 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
                 level: Int,
                 ssid: String? = null,
                 hotspotDeviceType: HotspotDeviceType = HotspotDeviceType.NONE,
+                frequencyMhz: Int = 0,
+                wifiStandard: Int = 0,
             ): WifiNetworkModel {
                 if (!level.isValid()) {
                     return Inactive(getInvalidLevelErrorString(level))
                 }
-                return Active(showExclamation, level, ssid, hotspotDeviceType)
+                return Active(showExclamation, level, ssid, hotspotDeviceType, frequencyMhz, wifiStandard)
             }
 
             private fun Int.isValid(): Boolean {

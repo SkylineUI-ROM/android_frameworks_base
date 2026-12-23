@@ -61,6 +61,7 @@ import com.android.systemui.util.NotificationChannels
 import com.android.systemui.wmshell.WMShell
 import com.google.android.systemui.smartspace.KeyguardSmartspaceStartable
 import dagger.Binds
+import com.android.systemui.skyline.SkylineHomeSwitcher
 import dagger.Module
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
@@ -336,4 +337,10 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(KeyguardSmartspaceStartable::class)
     abstract fun bindKeyguardSmartspaceStartable(impl: KeyguardSmartspaceStartable): CoreStartable
+
+    /** Inject into SkylineHomeSwitcher. */
+    @Binds
+    @IntoMap
+    @ClassKey(SkylineHomeSwitcher::class)
+    abstract fun bindSkylineHomeSwitcher(impl: SkylineHomeSwitcher): CoreStartable
 }
