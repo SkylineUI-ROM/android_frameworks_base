@@ -30,19 +30,34 @@ public final class SkylineSurface {
     };
     private static final BroadcastReceiver SWITCH = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            publish(0);
+            publish(0, 100, 100);
             refresh();
         }
     };
     private static Context sContext;
     private static int sGeneration;
     private static int sStyle;
+    /** Relief opacity in percent chosen in Skyline-Themes (30-100). */
+    private static int sQsAlpha = 100;
+    private static int sNotificationsAlpha = 100;
+    private static final int MIN_ALPHA = 30;
 
     private static final int NO_QS = 32;
     private static final int NO_NOTIFICATIONS = 64;
 
     public static int style() {
         return (sStyle & NO_QS) == 0 ? sStyle & ~NO_NOTIFICATIONS : 0;
+    }
+
+    /** Opacity of the Quick Settings relief, from 0.3 to 1. */
+    public static float qsAlpha() {
+        return sQsAlpha / 100f;
+    }
+
+    private static int alpha(Cursor cursor, String key) {
+        int column = cursor.getColumnIndex(key);
+        if (column < 0) return 100;
+        return Math.max(MIN_ALPHA, Math.min(100, cursor.getInt(column)));
     }
 
     private static boolean disabled(Cursor cursor, String key) {
@@ -62,7 +77,7 @@ public final class SkylineSurface {
                 filter.addAction(Intent.ACTION_USER_UNLOCKED);
                 sContext.registerReceiverAsUser(SWITCH, UserHandle.ALL, filter, null, MAIN);
             } catch (SecurityException unavailable) {
-                publish(0);
+                publish(0, 100, 100);
             }
             refresh();
         }
@@ -86,6 +101,8 @@ public final class SkylineSurface {
         int request = ++sGeneration;
         BackgroundThread.getHandler().post(() -> {
             int style = 0;
+            int qsAlpha = 100;
+            int notificationsAlpha = 100;
             try {
                 Context user = context.createContextAsUser(UserHandle.of(
                         ActivityManager.getCurrentUser()), 0);
@@ -98,6 +115,8 @@ public final class SkylineSurface {
                             style = theme | (shape == 2 ? 16 : 0);
                             if (disabled(cursor, "relief_qs")) style |= NO_QS;
                             if (disabled(cursor, "relief_notifications")) style |= NO_NOTIFICATIONS;
+                            qsAlpha = alpha(cursor, "relief_qs_alpha");
+                            notificationsAlpha = alpha(cursor, "relief_notifications_alpha");
                         }
                     }
                 }
@@ -105,13 +124,21 @@ public final class SkylineSurface {
                 style = 0;
             }
             int result = style;
-            MAIN.post(() -> { if (request == sGeneration) publish(result); });
+            int qs = qsAlpha;
+            int notifications = notificationsAlpha;
+            MAIN.post(() -> {
+                if (request == sGeneration) publish(result, qs, notifications);
+            });
         });
     }
 
-    private static void publish(int style) {
-        if (style == sStyle) return;
+    private static void publish(int style, int qsAlpha, int notificationsAlpha) {
+        if (style == sStyle && qsAlpha == sQsAlpha && notificationsAlpha == sNotificationsAlpha) {
+            return;
+        }
         sStyle = style;
+        sQsAlpha = qsAlpha;
+        sNotificationsAlpha = notificationsAlpha;
         for (Runnable listener : LISTENERS.toArray(new Runnable[0])) listener.run();
     }
 
@@ -142,6 +169,7 @@ public final class SkylineSurface {
         mPath.rewind();
         mPath.addRoundRect(inset, inset, bounds.width() - inset, mHeight - inset, radii,
                 Path.Direction.CW);
+        mPaint.setAlpha(Math.round(sNotificationsAlpha * 2.55f));
         mPaint.setShader(mFace);
         mPaint.setStyle(Paint.Style.FILL);
         canvas.drawPath(mPath, mPaint);

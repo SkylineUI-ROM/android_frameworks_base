@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -253,8 +254,12 @@ fun SmallTileContent(
     val animatedColor by animateColorAsState(color, label = "QSTileIconColor")
     val sizeValue = size()
     var surface by remember { mutableIntStateOf(0) }
+    var depth by remember { mutableFloatStateOf(1f) }
     DisposableEffect(context) {
-        val listener = Runnable { surface = SkylineSurface.style() }
+        val listener = Runnable {
+            surface = SkylineSurface.style()
+            depth = SkylineSurface.qsAlpha()
+        }
         SkylineSurface.add(context, listener)
         onDispose { SkylineSurface.remove(listener) }
     }
@@ -283,8 +288,8 @@ fun SmallTileContent(
                 )
                 val stroke = Stroke(.85f.dp.toPx())
                 onDrawBehind {
-                    drawRoundRect(face, origin, box, radius)
-                    drawRoundRect(rim, origin, box, radius, style = stroke)
+                    drawRoundRect(face, origin, box, radius, alpha = depth)
+                    drawRoundRect(rim, origin, box, radius, alpha = depth, style = stroke)
                 }
             }
             .sysuiResTag(TEST_TAG_TILE_ICON)
