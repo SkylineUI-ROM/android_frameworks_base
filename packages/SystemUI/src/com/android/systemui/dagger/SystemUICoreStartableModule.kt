@@ -62,6 +62,7 @@ import com.android.systemui.wmshell.WMShell
 import com.google.android.systemui.smartspace.KeyguardSmartspaceStartable
 import dagger.Binds
 import com.android.systemui.skyline.SkylineHomeSwitcher
+import com.android.systemui.skyline.SkylineWidgetsUnlock
 import dagger.Module
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
@@ -343,4 +344,10 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(SkylineHomeSwitcher::class)
     abstract fun bindSkylineHomeSwitcher(impl: SkylineHomeSwitcher): CoreStartable
+
+    /** Inject into SkylineWidgetsUnlock. */
+    @Binds
+    @IntoMap
+    @ClassKey(SkylineWidgetsUnlock::class)
+    abstract fun bindSkylineWidgetsUnlock(impl: SkylineWidgetsUnlock): CoreStartable
 }
