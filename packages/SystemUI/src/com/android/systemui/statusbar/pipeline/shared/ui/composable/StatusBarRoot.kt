@@ -124,6 +124,8 @@ import com.android.systemui.statusbar.systemstatusicons.domain.interactor.System
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIcons
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
 import com.android.systemui.statusbar.ui.viewmodel.StatusBarRegionSamplingViewModel
+import com.android.systemui.statusbar.window.SkylineStatusBarItems
+import com.android.systemui.statusbar.window.StatusBarWindowView
 import com.android.systemui.util.boundsOnScreen
 import javax.inject.Inject
 import kotlin.math.abs
@@ -310,13 +312,29 @@ fun StatusBarRoot(
                         iconController,
                     )
 
+                    var batteryView: View? = null
                     if (NewStatusBarIcons.isEnabled) {
-                        addBatteryComposable(phoneStatusBarView, statusBarViewModel)
+                        batteryView =
+                            addBatteryComposable(phoneStatusBarView, statusBarViewModel)
                         // Also adjust the paddings :)
                         SystemStatusIconsLayoutHelper.configurePaddingForNewStatusBarIcons(
                             phoneStatusBarView.requireViewById(R.id.statusIcons)
                         )
                     }
+
+                    bindSkylineItems(
+                        SkylineStatusBarItems(
+                            bar = phoneStatusBarView,
+                            topIcons = statusIconContainer,
+                            topBattery = batteryView,
+                            notificationIcons = notificationIconContainer,
+                            iconManagerFactory = tintedIconManagerFactory,
+                            iconController = iconController,
+                            batteryFactory = { isAreaDark ->
+                                createBatteryView(context, statusBarViewModel) { isAreaDark }
+                            },
+                        )
+                    )
                 }
 
                 notificationIconsBinder.bindWhileAttached(
@@ -587,28 +605,57 @@ fun chipsMaxWidth(
 private fun addBatteryComposable(
     phoneStatusBarView: PhoneStatusBarView,
     statusBarViewModel: HomeStatusBarViewModel,
-) {
+): View {
     val batteryComposeView =
-        ComposeView(phoneStatusBarView.context).apply {
-            setContent {
-                val height =
-                    with(LocalDensity.current) {
-                        BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()
-                    }
-                val viewModel =
-                    rememberViewModel(traceName = "UnifiedBattery") {
-                        statusBarViewModel.unifiedBatteryViewModel.create()
-                    }
-                UnifiedBattery(
-                    modifier = Modifier.sysUiResTagContainer().height(height).wrapContentWidth(),
-                    viewModel = viewModel,
-                    isDarkProvider = { statusBarViewModel.areaDark },
-                )
-            }
+        createBatteryView(phoneStatusBarView.context, statusBarViewModel) {
+            statusBarViewModel.areaDark
         }
     phoneStatusBarView.findViewById<ViewGroup>(R.id.system_icons).apply {
         addView(batteryComposeView, -1)
     }
+    return batteryComposeView
+}
+
+private fun createBatteryView(
+    context: Context,
+    statusBarViewModel: HomeStatusBarViewModel,
+    isAreaDark: () -> IsAreaDark,
+): View =
+    ComposeView(context).apply {
+        setContent {
+            val height =
+                with(LocalDensity.current) {
+                    BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()
+                }
+            val viewModel =
+                rememberViewModel(traceName = "UnifiedBattery") {
+                    statusBarViewModel.unifiedBatteryViewModel.create()
+                }
+            UnifiedBattery(
+                modifier = Modifier.sysUiResTagContainer().height(height).wrapContentWidth(),
+                viewModel = viewModel,
+                isDarkProvider = isAreaDark,
+            )
+        }
+    }
+
+/** Offers the icons to the second row, which belongs to the window, while the bar is in it. */
+private fun bindSkylineItems(items: SkylineStatusBarItems) {
+    items.bar.addOnAttachStateChangeListener(
+        object : View.OnAttachStateChangeListener {
+            private var window: StatusBarWindowView? = null
+
+            override fun onViewAttachedToWindow(view: View) {
+                window = view.rootView as? StatusBarWindowView
+                window?.setSecondBarItems(items)
+            }
+
+            override fun onViewDetachedFromWindow(view: View) {
+                window?.removeSecondBarItems(items)
+                window = null
+            }
+        }
+    )
 }
 
 /**

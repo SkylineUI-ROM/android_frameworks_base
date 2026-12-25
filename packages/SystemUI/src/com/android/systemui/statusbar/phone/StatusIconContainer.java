@@ -41,6 +41,7 @@ import com.android.systemui.statusbar.notification.stack.ViewState;
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -77,6 +78,12 @@ public class StatusIconContainer extends AlphaOptimizedLinearLayout {
     private ArrayList<View> mMeasureViews = new ArrayList<>();
     // Any ignored icon will never be added as a child
     private Set<String> mIgnoredSlots = new HashSet<>();
+
+    // Slots that are in the second row of the status bar or hidden by the user
+    private Set<String> mSkylineIgnoredSlots = Set.of();
+    // When set, only these slots are shown, in this order
+    @Nullable
+    private List<String> mSkylineSlots;
 
     private Configuration mConfiguration;
 
@@ -165,7 +172,7 @@ public class StatusIconContainer extends AlphaOptimizedLinearLayout {
         for (int i = 0; i < count; i++) {
             StatusIconDisplayable icon = (StatusIconDisplayable) getChildAt(i);
             if (icon.isIconVisible() && !icon.isIconBlocked()
-                    && !mIgnoredSlots.contains(icon.getSlot())) {
+                    && !isIgnored(icon.getSlot())) {
                 mMeasureViews.add((View) icon);
             }
         }
@@ -310,6 +317,34 @@ public class StatusIconContainer extends AlphaOptimizedLinearLayout {
         }
     }
 
+    /** Sets the slots that are not shown here because of the second row of the status bar. */
+    public void setSkylineIgnoredSlots(Set<String> slots) {
+        if (mSkylineIgnoredSlots.equals(slots)) return;
+        mSkylineIgnoredSlots = Set.copyOf(slots);
+        requestLayout();
+    }
+
+    /** Shows only these slots, in this order. */
+    public void setSkylineSlots(List<String> slots) {
+        mSkylineSlots = List.copyOf(slots);
+        requestLayout();
+    }
+
+    private boolean isIgnored(String slot) {
+        return mIgnoredSlots.contains(slot) || mSkylineIgnoredSlots.contains(slot)
+                || (mSkylineSlots != null && !mSkylineSlots.contains(slot));
+    }
+
+    private List<View> getChildrenInOrder() {
+        List<View> children = new ArrayList<>(getChildCount());
+        for (int i = 0; i < getChildCount(); i++) children.add(getChildAt(i));
+        if (mSkylineSlots != null) {
+            children.sort(Comparator.comparingInt(child ->
+                    mSkylineSlots.indexOf(((StatusIconDisplayable) child).getSlot())));
+        }
+        return children;
+    }
+
     /**
      * Calculates the X translation for each icon view.
      *
@@ -327,13 +362,14 @@ public class StatusIconContainer extends AlphaOptimizedLinearLayout {
                 + " width=" + width + " underflow=" + mNeedsUnderflow);
 
         // Collect all of the states which want to be visible
+        List<View> children = getChildrenInOrder();
         for (int i = childCount - 1; i >= 0; i--) {
-            View child = getChildAt(i);
+            View child = children.get(i);
             StatusIconDisplayable iconView = (StatusIconDisplayable) child;
             StatusIconState childState = getViewStateFromChild(child);
 
             if (!iconView.isIconVisible() || iconView.isIconBlocked()
-                    || mIgnoredSlots.contains(iconView.getSlot())) {
+                    || isIgnored(iconView.getSlot())) {
                 childState.visibleState = STATE_HIDDEN;
                 if (DEBUG) Log.d(TAG, "skipping child (" + iconView.getSlot() + ") not visible");
                 continue;

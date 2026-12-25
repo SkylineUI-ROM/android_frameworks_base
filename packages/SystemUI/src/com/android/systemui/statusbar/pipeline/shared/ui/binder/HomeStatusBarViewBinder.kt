@@ -35,7 +35,10 @@ import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationSt
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.RunningChipAnim
 import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HomeStatusBarViewModel
+import com.android.systemui.statusbar.window.StatusBarWindowView
 import javax.inject.Inject
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -149,6 +152,18 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                     viewModel.isNotificationIconContainerVisible.collect {
                         notificationIconsArea.adjustVisibility(it)
                     }
+                }
+
+                launch {
+                    viewModel.systemInfoCombinedVis
+                        .map { it.baseVisibility }
+                        .distinctUntilChanged()
+                        .collect {
+                            (view.rootView as? StatusBarWindowView)?.setSecondBarAllowed(
+                                it.visibility == View.VISIBLE,
+                                it.shouldAnimateChange,
+                            )
+                        }
                 }
 
                 launch {

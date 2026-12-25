@@ -50,19 +50,26 @@ public final class SkylineSurface {
      * @param qsAlpha opacity of the Quick Settings relief in percent (30-100)
      * @param notificationsAlpha opacity of the notification relief in percent (30-100)
      * @param joined whether the notifications form a single block, as in AOSP
-     * @param secondBar {@link #SECOND_BAR_OFF} or {@link #SECOND_BAR_FOLDING}
+     * @param secondBar one of the SECOND_BAR constants
      * @param secondBarStart items at the start of the second row, separated by commas
      * @param secondBarEnd items at its end
+     * @param secondBarHidden icons that are not shown in any row
      */
     private record Look(int style, int qsAlpha, int notificationsAlpha,
             int notificationsTransparency, boolean joined, int tilesTransparency,
-            int panelTransparency, int secondBar, String secondBarStart, String secondBarEnd) {}
+            int panelTransparency, int secondBar, String secondBarStart, String secondBarEnd,
+            String secondBarHidden) {}
 
     private static final int DEFAULT_TRANSPARENCY = -1;
     public static final int SECOND_BAR_OFF = 0;
+    /** Opens over the app with a tap on the status bar. */
     public static final int SECOND_BAR_FOLDING = 1;
+    /** Always shown, without a background; the apps start below it. */
+    public static final int SECOND_BAR_FIXED = 2;
+    /** Always shown, inside a card. */
+    public static final int SECOND_BAR_FIXED_CARD = 3;
     private static final Look DEFAULT = new Look(0, 100, 100, DEFAULT_TRANSPARENCY, false,
-            DEFAULT_TRANSPARENCY, DEFAULT_TRANSPARENCY, SECOND_BAR_OFF, "", "");
+            DEFAULT_TRANSPARENCY, DEFAULT_TRANSPARENCY, SECOND_BAR_OFF, "", "", "");
     private static Look sLook = DEFAULT;
     private static final int MIN_ALPHA = 30;
     /**
@@ -153,6 +160,11 @@ public final class SkylineSurface {
     /** Items chosen for the end of the second row, separated by commas. */
     public static String secondBarEnd() {
         return sLook.secondBarEnd;
+    }
+
+    /** Icons hidden from both rows, separated by commas. */
+    public static String secondBarHidden() {
+        return sLook.secondBarHidden;
     }
 
     /** Last weather saved by the Skyline widgets, or empty. Never asks for a new one. */
@@ -270,15 +282,17 @@ public final class SkylineSurface {
             if (disabled(cursor, "relief_qs")) style |= NO_QS;
             if (disabled(cursor, "relief_notifications")) style |= NO_NOTIFICATIONS;
         }
+        int secondBar = number(cursor, "second_bar");
         return new Look(style, alpha(cursor, "relief_qs_alpha"),
                 alpha(cursor, "relief_notifications_alpha"),
                 transparency(cursor, "notifications_transparency", MAX_TRANSPARENCY),
                 number(cursor, "notifications_joined") == 1,
                 transparency(cursor, "tiles_transparency", MAX_TRANSPARENCY),
                 transparency(cursor, "panel_transparency", MAX_PANEL_TRANSPARENCY),
-                number(cursor, "second_bar") == SECOND_BAR_FOLDING
-                        ? SECOND_BAR_FOLDING : SECOND_BAR_OFF,
-                text(cursor, "second_bar_start"), text(cursor, "second_bar_end"));
+                secondBar >= SECOND_BAR_FOLDING && secondBar <= SECOND_BAR_FIXED_CARD
+                        ? secondBar : SECOND_BAR_OFF,
+                text(cursor, "second_bar_start"), text(cursor, "second_bar_end"),
+                text(cursor, "second_bar_hidden"));
     }
 
     private static String text(Cursor cursor, String key) {

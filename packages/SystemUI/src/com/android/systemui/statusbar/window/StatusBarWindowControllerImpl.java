@@ -128,8 +128,13 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
         mLaunchAnimationContainer = mStatusBarWindowView.findViewById(
                 R.id.status_bar_launch_animation_container);
         mLpChanged = new WindowManager.LayoutParams();
-        mStatusBarWindowView.setSkylineExtraHeightListener(height -> {
-            mCurrentState.mSkylineExtraHeight = height;
+        mStatusBarWindowView.setSecondBarHeightListener((floating, fixed) -> {
+            if (mCurrentState.mSecondBarFloatingHeight == floating
+                    && mCurrentState.mSecondBarFixedHeight == fixed) {
+                return;
+            }
+            mCurrentState.mSecondBarFloatingHeight = floating;
+            mCurrentState.mSecondBarFixedHeight = fixed;
             apply(mCurrentState);
         });
 
@@ -371,15 +376,27 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
         apply(mCurrentState);
     }
 
+    /** The fixed second row is only shown in portrait. */
+    private int fixedSecondBarHeight(State state, int rotation) {
+        if (state.mSecondBarFixedHeight == 0) return 0;
+        Display.Mode mode = mContext.getDisplay().getMode();
+        boolean naturalPortrait = mode.getPhysicalWidth() < mode.getPhysicalHeight();
+        return naturalPortrait == (rotation % 2 == 0) ? state.mSecondBarFixedHeight : 0;
+    }
+
     private void applyHeight(State state) {
         mLpChanged.height =
                 state.mIsLaunchAnimationRunning ? ViewGroup.LayoutParams.MATCH_PARENT
-                        : mBarHeight + state.mSkylineExtraHeight;
+                        : mBarHeight + state.mSecondBarFloatingHeight
+                                + fixedSecondBarHeight(state,
+                                        mContext.getDisplay().getRotation());
         for (int rot = Surface.ROTATION_0; rot <= Surface.ROTATION_270; rot++) {
-            int height = SystemBarUtils.getStatusBarHeightForRotation(mContext, rot);
+            // The fixed second row is part of the bar: the insets include it.
+            int height = SystemBarUtils.getStatusBarHeightForRotation(mContext, rot)
+                    + fixedSecondBarHeight(state, rot);
             mLpChanged.paramsForRotation[rot].height =
                     state.mIsLaunchAnimationRunning ? ViewGroup.LayoutParams.MATCH_PARENT
-                            : height + state.mSkylineExtraHeight;
+                            : height + state.mSecondBarFloatingHeight;
             // The status bar height could change at runtime if one display has a cutout while
             // another doesn't (like some foldables). It could also change when using debug cutouts.
             // So, we need to re-fetch the height and re-apply it to the insets each time to avoid
@@ -423,8 +440,10 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
         boolean mForceStatusBarVisible;
         boolean mIsLaunchAnimationRunning;
         boolean mOngoingProcessRequiresStatusBarVisible;
-        /** Room for the second row; the insets do not include it, so the apps do not move. */
-        int mSkylineExtraHeight;
+        /** Room for the folding second row; it is not in the insets, so the apps do not move. */
+        int mSecondBarFloatingHeight;
+        /** Height of the fixed second row. */
+        int mSecondBarFixedHeight;
     }
 
     private void applyForceStatusBarVisibleFlag(State state) {

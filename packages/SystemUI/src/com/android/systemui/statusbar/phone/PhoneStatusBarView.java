@@ -130,6 +130,24 @@ public class PhoneStatusBarView extends FrameLayout {
         applyTouchableRegion();
     }
 
+    /**
+     * Handles a touch of the fixed second row as if it were on this bar, so that the shade also
+     * opens from there.
+     */
+    public boolean onSecondBarTouchEvent(MotionEvent event, int offset) {
+        if (mIsStatusBarInteractiveSupplier != null
+                && !mIsStatusBarInteractiveSupplier.getAsBoolean()) {
+            return true;
+        }
+        MotionEvent moved = MotionEvent.obtain(event);
+        moved.offsetLocation(0, -offset);
+        // As a touch without a child under it.
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) onInterceptTouchEvent(moved);
+        boolean handled = onTouchEvent(moved);
+        moved.recycle();
+        return handled;
+    }
+
     private void applyTouchableRegion() {
         if (getViewRootImpl() == null) return;
         if (mSkylineTouchableArea == null) {
@@ -157,7 +175,7 @@ public class PhoneStatusBarView extends FrameLayout {
                         @Override
                         public boolean onSingleTapUp(MotionEvent e) {
                             if (getRootView() instanceof StatusBarWindowView window) {
-                                window.toggleSecondBar(PhoneStatusBarView.this);
+                                window.toggleSecondBar();
                             }
                             return true;
                         }

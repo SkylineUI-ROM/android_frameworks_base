@@ -86,6 +86,7 @@ import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBar
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
+import com.android.systemui.statusbar.window.SkylineStatusBarItems
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -577,9 +578,10 @@ constructor(
                 statusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
                 isAnyChipVisible,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
-            ) { shouldStatusBarBeVisible, anyChipVisible, visibilityViaDisableFlags ->
+                SkylineStatusBarItems.notificationsBelow,
+            ) { shouldStatusBarBeVisible, anyChipVisible, visibilityViaDisableFlags, below ->
                 val showNotificationIconContainer =
-                    if (anyChipVisible) {
+                    if (anyChipVisible && !below) {
                         false
                     } else {
                         shouldStatusBarBeVisible &&

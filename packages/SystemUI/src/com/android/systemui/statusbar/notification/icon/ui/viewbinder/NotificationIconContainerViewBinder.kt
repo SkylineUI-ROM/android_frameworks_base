@@ -42,6 +42,7 @@ import com.android.systemui.statusbar.notification.icon.ui.viewmodel.Notificatio
 import com.android.systemui.statusbar.notification.icon.ui.viewmodel.NotificationIconsViewData.LimitType
 import com.android.systemui.statusbar.phone.NotificationIconContainer
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
+import com.android.systemui.statusbar.window.SkylineStatusBarItems
 import com.android.systemui.util.kotlin.mapValuesNotNullTo
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.Job
@@ -68,7 +69,8 @@ object NotificationIconContainerViewBinder {
         launch {
             val contrastColorUtil = ContrastColorUtil.getInstance(view.context)
             val iconColors: StateFlow<NotificationIconColors> =
-                viewModel.iconColors(displayId).stateIn(this)
+                SkylineStatusBarItems.notificationColors(viewModel.iconColors(displayId))
+                    .stateIn(this)
             viewModel.icons.bindIcons(
                 logTag = logTag,
                 view = view,
