@@ -91,6 +91,7 @@ import com.android.internal.widget.CallLayout;
 import com.android.internal.widget.ConversationLayout;
 import com.android.internal.widget.MessagingLayout;
 import com.android.systemui.Flags;
+import com.android.systemui.SkylineSurface;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.PluginListener;
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin;
@@ -481,7 +482,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Nullable
     private Runnable mOnIntrinsicHeightReachedRunnable;
 
-    private final float mSmallRoundness;
+    private float mSmallRoundness;
+    private boolean mSkylineJoined;
+    private final Runnable mSkylineLayoutListener = this::updateSkylineLayout;
 
     private final ListenerSet<DismissButtonTargetVisibilityListener>
             mDismissButtonTargetVisibilityListeners = new ListenerSet<>();
@@ -2139,8 +2142,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         super(sysUiContext, attrs);
         mImageResolver = new NotificationInlineImageResolver(userContext,
                 new NotificationInlineImageCache());
-        float radius = getResources().getDimension(R.dimen.notification_corner_radius_small);
-        mSmallRoundness = radius / getMaxRadius();
+        mSkylineJoined = SkylineSurface.notificationsJoined();
+        updateSmallRoundness();
         mMagneticAnimator = new SpringAnimation(
                 this, FloatPropertyCompat.createFloatPropertyCompat(TRANSLATE_CONTENT));
         initDimens();
@@ -4612,10 +4615,37 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
     }
 
+    private void updateSmallRoundness() {
+        mSmallRoundness = SkylineSurface.notificationSmallRadius(getResources()) / getMaxRadius();
+    }
+
+    /** Skyline: follows the switch between separate cards and a single block. */
+    private void updateSkylineLayout() {
+        boolean joined = SkylineSurface.notificationsJoined();
+        if (mSkylineJoined == joined) return;
+        mSkylineJoined = joined;
+        updateMaxRadius();
+        updateSmallRoundness();
+        updateBaseRoundness();
+        if (mIsSummaryWithChildren && !isBundle()
+                && mChildrenContainer.getRoundableHeaderWrapper() != null) {
+            mChildrenContainer.getRoundableHeaderWrapper().getRoundableState().setMaxRadius(
+                    getMaxRadius());
+        }
+        applyRoundnessAndInvalidate();
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         updateBaseRoundness();
+        SkylineSurface.add(getContext(), mSkylineLayoutListener);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        SkylineSurface.remove(mSkylineLayoutListener);
+        super.onDetachedFromWindow();
     }
 
     /** Set whether this notification may show a snooze action. */

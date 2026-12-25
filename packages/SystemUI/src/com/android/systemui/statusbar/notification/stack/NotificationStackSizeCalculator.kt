@@ -20,6 +20,7 @@ import android.content.res.Resources
 import android.util.Log
 import android.view.View.GONE
 import androidx.annotation.VisibleForTesting
+import com.android.systemui.SkylineSurface
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager
@@ -457,7 +458,7 @@ constructor(
         maxNotificationsExcludesMedia = NotificationMinimalism.isEnabled
 
         dividerHeight =
-            max(1f, resources.getDimensionPixelSize(R.dimen.notification_divider_height).toFloat())
+            max(1f, SkylineSurface.notificationGap(resources).toFloat())
     }
 
     private val NotificationStackScrollLayout.childrenSequence: Sequence<ExpandableView>

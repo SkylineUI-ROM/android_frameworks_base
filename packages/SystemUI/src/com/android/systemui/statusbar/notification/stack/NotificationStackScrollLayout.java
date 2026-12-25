@@ -96,6 +96,7 @@ import com.android.keyguard.KeyguardSliceView;
 import com.android.systemui.Dependency;
 import com.android.systemui.Dumpable;
 import com.android.systemui.ExpandHelper;
+import com.android.systemui.SkylineSurface;
 import com.android.systemui.notifications.ui.YSpace;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
@@ -974,7 +975,7 @@ public class NotificationStackScrollLayout
         mStateAnimator.initView(context);
         mAmbientState.reload(context);
         mPaddingBetweenElements = Math.max(1,
-                res.getDimensionPixelSize(R.dimen.notification_divider_height));
+                SkylineSurface.notificationGap(res));
         mMinimumSpacingBetweenChildren = Math.max(1,
                 res.getDimensionPixelSize(R.dimen.notification_minimum_spacing_between_children));
         mMinTopOverScrollToEscape = res.getDimensionPixelSize(
@@ -986,10 +987,41 @@ public class NotificationStackScrollLayout
         mSidePaddings = mMinimumPaddings;  // Updated in onMeasure by updateSidePadding()
         mMinInteractionHeight = res.getDimensionPixelSize(
                 R.dimen.notification_min_interaction_height);
-        mCornerRadius = res.getDimensionPixelSize(R.dimen.notification_corner_radius);
+        mCornerRadius = SkylineSurface.notificationRadius(res);
         mHeadsUpInset = mStatusBarHeight + res.getDimensionPixelSize(
                 R.dimen.heads_up_status_bar_padding);
         mQsScrollBoundaryPosition = SystemBarUtils.getQuickQsOffsetHeight(mContext);
+    }
+
+    private boolean mSkylineJoined = SkylineSurface.notificationsJoined();
+    private final Runnable mSkylineLayoutListener = this::updateSkylineLayout;
+
+    /** Skyline: follows the switch between separate cards and a single block. */
+    private void updateSkylineLayout() {
+        boolean joined = SkylineSurface.notificationsJoined();
+        if (mSkylineJoined == joined) return;
+        mSkylineJoined = joined;
+        mPaddingBetweenElements = Math.max(1, SkylineSurface.notificationGap(getResources()));
+        mStackScrollAlgorithm.initView(getContext());
+        mNotificationStackSizeCalculator.updateResources();
+        if (mShelf != null) mShelf.updateSkylineLayout();
+        updateCornerRadius();
+        updateContentHeight();
+        notifyHeightChangeListener(null);
+        requestLayout();
+        requestChildrenUpdate();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        SkylineSurface.add(getContext(), mSkylineLayoutListener);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        SkylineSurface.remove(mSkylineLayoutListener);
+        super.onDetachedFromWindow();
     }
 
     void updateSidePadding(int viewWidth) {
@@ -1048,7 +1080,7 @@ public class NotificationStackScrollLayout
     }
 
     void updateCornerRadius() {
-        int newRadius = getResources().getDimensionPixelSize(R.dimen.notification_corner_radius);
+        int newRadius = SkylineSurface.notificationRadius(getResources());
         if (mCornerRadius != newRadius) {
             mCornerRadius = newRadius;
             invalidate();

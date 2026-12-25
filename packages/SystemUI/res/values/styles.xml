@@ -559,7 +559,7 @@
 
     <!-- Parent style overrides style in the dot inheritance -->
     <style name="Theme.SystemUI.Dialog.QuickSettings" parent="@style/Theme.SystemUI.QuickSettings">
-        <item name="android:dialogCornerRadius">@dimen/notification_corner_radius</item>
+        <item name="android:dialogCornerRadius">28dp</item>
         <item name="android:buttonBarPositiveButtonStyle">@style/Widget.Dialog.Button.QuickSettings</item>
         <item name="android:buttonBarNegativeButtonStyle">@style/Widget.Dialog.Button.QuickSettings</item>
         <item name="android:buttonBarNeutralButtonStyle">@style/Widget.Dialog.Button.QuickSettings</item>

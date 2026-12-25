@@ -42,6 +42,7 @@ import androidx.annotation.NonNull;
 import com.android.app.animation.Interpolators;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.SystemBarUtils;
+import com.android.systemui.SkylineSurface;
 import com.android.systemui.animation.ShadeInterpolation;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
@@ -146,10 +147,15 @@ public class NotificationShelf extends ActivatableNotificationView {
         mRoundnessManager = roundnessManager;
     }
 
+    /** Skyline: reads the gap again after switching between cards and a single block. */
+    public void updateSkylineLayout() {
+        mPaddingBetweenElements = SkylineSurface.notificationGap(getResources());
+    }
+
     private void updateResources() {
         Resources res = getResources();
         mStatusBarHeight = SystemBarUtils.getStatusBarHeight(mContext);
-        mPaddingBetweenElements = res.getDimensionPixelSize(R.dimen.notification_divider_height);
+        mPaddingBetweenElements = SkylineSurface.notificationGap(res);
         mMaxIconsOnLockscreen = res.getInteger(R.integer.max_notif_icons_on_lockscreen);
 
         ViewGroup.LayoutParams layoutParams = getLayoutParams();

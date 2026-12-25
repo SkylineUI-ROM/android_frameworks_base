@@ -5,9 +5,11 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.database.Cursor;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -20,6 +22,7 @@ import android.os.UserHandle;
 import android.util.ArraySet;
 
 import com.android.internal.os.BackgroundThread;
+import com.android.systemui.res.R;
 
 public final class SkylineSurface {
     private static final Uri URI = Uri.parse("content://com.skylineui.widgets.appearance/theme");
@@ -30,7 +33,7 @@ public final class SkylineSurface {
     };
     private static final BroadcastReceiver SWITCH = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            publish(0, 100, 100);
+            publish(0, 100, 100, DEFAULT_TRANSPARENCY, false);
             refresh();
         }
     };
@@ -41,6 +44,17 @@ public final class SkylineSurface {
     private static int sQsAlpha = 100;
     private static int sNotificationsAlpha = 100;
     private static final int MIN_ALPHA = 30;
+    /** Notification card transparency in percent, or -1 to keep the color of the theme. */
+    private static int sNotificationsTransparency = -1;
+    private static final int DEFAULT_TRANSPARENCY = -1;
+    /**
+     * Keeps the text at 4.5:1 or more over the shade, whatever wallpaper is behind the blur, in
+     * the light and dark themes.
+     */
+    private static final int MAX_TRANSPARENCY = 80;
+
+    /** Whether the notifications form a single block, as in AOSP, instead of separate cards. */
+    private static boolean sNotificationsJoined;
 
     private static final int NO_QS = 32;
     private static final int NO_NOTIFICATIONS = 64;
@@ -52,6 +66,48 @@ public final class SkylineSurface {
     /** Opacity of the Quick Settings relief, from 0.3 to 1. */
     public static float qsAlpha() {
         return sQsAlpha / 100f;
+    }
+
+    /**
+     * Applies the chosen transparency to the background of a notification card. Only the
+     * translucent color of the shade changes: heads-up, lock screen and colorized notifications
+     * keep theirs.
+     */
+    public static int notificationColor(int color, int normalColor) {
+        if (sNotificationsTransparency < 0 || color != normalColor || Color.alpha(color) == 255) {
+            return color;
+        }
+        return (color & 0xffffff) | Math.round((100 - sNotificationsTransparency) * 2.55f) << 24;
+    }
+
+    /** Whether the notifications form a single block instead of separate cards. */
+    public static boolean notificationsJoined() {
+        return sNotificationsJoined;
+    }
+
+    /** Space between two notifications, in pixels. */
+    public static int notificationGap(Resources res) {
+        return res.getDimensionPixelSize(sNotificationsJoined
+                ? R.dimen.skyline_notification_joined_gap : R.dimen.notification_divider_height);
+    }
+
+    /** Radius of the corners without an adjacent notification, in pixels. */
+    public static int notificationRadius(Resources res) {
+        return res.getDimensionPixelSize(sNotificationsJoined
+                ? R.dimen.skyline_notification_joined_radius : R.dimen.notification_corner_radius);
+    }
+
+    /** Radius of the corners next to another notification, in pixels. */
+    public static int notificationSmallRadius(Resources res) {
+        return res.getDimensionPixelSize(sNotificationsJoined
+                ? R.dimen.skyline_notification_joined_radius_small
+                : R.dimen.notification_corner_radius_small);
+    }
+
+    private static int transparency(Cursor cursor) {
+        int column = cursor.getColumnIndex("notifications_transparency");
+        if (column < 0) return DEFAULT_TRANSPARENCY;
+        return Math.max(DEFAULT_TRANSPARENCY, Math.min(MAX_TRANSPARENCY, cursor.getInt(column)));
     }
 
     private static int alpha(Cursor cursor, String key) {
@@ -77,7 +133,7 @@ public final class SkylineSurface {
                 filter.addAction(Intent.ACTION_USER_UNLOCKED);
                 sContext.registerReceiverAsUser(SWITCH, UserHandle.ALL, filter, null, MAIN);
             } catch (SecurityException unavailable) {
-                publish(0, 100, 100);
+                publish(0, 100, 100, DEFAULT_TRANSPARENCY, false);
             }
             refresh();
         }
@@ -103,11 +159,16 @@ public final class SkylineSurface {
             int style = 0;
             int qsAlpha = 100;
             int notificationsAlpha = 100;
+            int transparency = DEFAULT_TRANSPARENCY;
+            boolean joined = false;
             try {
                 Context user = context.createContextAsUser(UserHandle.of(
                         ActivityManager.getCurrentUser()), 0);
                 try (Cursor cursor = user.getContentResolver().query(URI, null, null, null, null)) {
                     if (cursor != null && cursor.moveToFirst()) {
+                        transparency = transparency(cursor);
+                        int joinedColumn = cursor.getColumnIndex("notifications_joined");
+                        joined = joinedColumn >= 0 && cursor.getInt(joinedColumn) == 1;
                         int theme = cursor.getInt(cursor.getColumnIndexOrThrow("theme"));
                         int column = cursor.getColumnIndex("shape");
                         int shape = column < 0 ? 0 : cursor.getInt(column);
@@ -126,19 +187,26 @@ public final class SkylineSurface {
             int result = style;
             int qs = qsAlpha;
             int notifications = notificationsAlpha;
+            int cards = transparency;
+            boolean block = joined;
             MAIN.post(() -> {
-                if (request == sGeneration) publish(result, qs, notifications);
+                if (request == sGeneration) publish(result, qs, notifications, cards, block);
             });
         });
     }
 
-    private static void publish(int style, int qsAlpha, int notificationsAlpha) {
-        if (style == sStyle && qsAlpha == sQsAlpha && notificationsAlpha == sNotificationsAlpha) {
+    private static void publish(int style, int qsAlpha, int notificationsAlpha,
+            int notificationsTransparency, boolean notificationsJoined) {
+        if (style == sStyle && qsAlpha == sQsAlpha && notificationsAlpha == sNotificationsAlpha
+                && notificationsTransparency == sNotificationsTransparency
+                && notificationsJoined == sNotificationsJoined) {
             return;
         }
         sStyle = style;
         sQsAlpha = qsAlpha;
         sNotificationsAlpha = notificationsAlpha;
+        sNotificationsTransparency = notificationsTransparency;
+        sNotificationsJoined = notificationsJoined;
         for (Runnable listener : LISTENERS.toArray(new Runnable[0])) listener.run();
     }
 
@@ -149,7 +217,11 @@ public final class SkylineSurface {
     private Shader mFace;
     private Shader mRim;
 
-    public void draw(Canvas canvas, Rect bounds, float[] radii, float density) {
+    /**
+     * @param opacity opacity of the card relative to the one of the theme, up to 1. The shading
+     *                fades with the card so that it does not lower the contrast of the text.
+     */
+    public void draw(Canvas canvas, Rect bounds, float[] radii, float density, float opacity) {
         int theme = sStyle & 15;
         if (theme == 0 || (sStyle & NO_NOTIFICATIONS) != 0 || bounds.isEmpty()) return;
         if (mHeight != bounds.height() || mTheme != theme) {
@@ -169,10 +241,11 @@ public final class SkylineSurface {
         mPath.rewind();
         mPath.addRoundRect(inset, inset, bounds.width() - inset, mHeight - inset, radii,
                 Path.Direction.CW);
-        mPaint.setAlpha(Math.round(sNotificationsAlpha * 2.55f));
+        mPaint.setAlpha(Math.round(sNotificationsAlpha * 2.55f * opacity * opacity));
         mPaint.setShader(mFace);
         mPaint.setStyle(Paint.Style.FILL);
         canvas.drawPath(mPath, mPaint);
+        mPaint.setAlpha(Math.round(sNotificationsAlpha * 2.55f));
         mPaint.setShader(mRim);
         mPaint.setStyle(Paint.Style.STROKE);
         mPaint.setStrokeWidth(density);

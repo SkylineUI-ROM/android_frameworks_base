@@ -41,6 +41,7 @@ import com.android.app.animation.Interpolators;
 import com.android.internal.widget.CachingIconView;
 import com.android.internal.widget.NotificationCloseButton;
 import com.android.internal.widget.NotificationExpandButton;
+import com.android.systemui.SkylineSurface;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.TransformableView;
 import com.android.systemui.statusbar.ViewTransformationHelper;
@@ -84,7 +85,7 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
         mRoundableState = new RoundableState(
                 mView,
                 this,
-                ctx.getResources().getDimension(R.dimen.notification_corner_radius)
+                SkylineSurface.notificationRadius(ctx.getResources())
         );
         mTransformationHelper = new ViewTransformationHelper();
 

@@ -27,6 +27,7 @@ import android.view.ViewGroup;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.keyguard.BouncerPanelExpansionCalculator;
+import com.android.systemui.SkylineSurface;
 import com.android.systemui.animation.ShadeInterpolation;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
@@ -101,8 +102,7 @@ public class StackScrollAlgorithm {
 
     private void updateResources(Context context) {
         Resources res = context.getResources();
-        mPaddingBetweenElements = res.getDimensionPixelSize(
-                R.dimen.notification_divider_height);
+        mPaddingBetweenElements = SkylineSurface.notificationGap(res);
         mCollapsedSize = res.getDimensionPixelSize(R.dimen.notification_min_height);
         mEnableNotificationClipping = res.getBoolean(R.bool.notification_enable_clipping);
         mClipNotificationScrollToTop = res.getBoolean(R.bool.config_clipNotificationScrollToTop);
@@ -129,8 +129,8 @@ public class StackScrollAlgorithm {
                 res.getDimensionPixelSize(R.dimen.notification_side_paddings_single);
         mMarginBottom = res.getDimensionPixelSize(R.dimen.notification_panel_margin_bottom);
         mQuickQsOffsetHeight = SystemBarUtils.getQuickQsOffsetHeight(context);
-        mSmallCornerRadius = res.getDimension(R.dimen.notification_corner_radius_small);
-        mLargeCornerRadius = res.getDimension(R.dimen.notification_corner_radius);
+        mSmallCornerRadius = SkylineSurface.notificationSmallRadius(res);
+        mLargeCornerRadius = SkylineSurface.notificationRadius(res);
         mHeadsUpAnimator.updateResources(context);
     }
 

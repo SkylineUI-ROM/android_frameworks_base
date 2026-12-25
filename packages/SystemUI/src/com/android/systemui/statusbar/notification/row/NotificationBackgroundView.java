@@ -23,6 +23,7 @@ import static com.android.systemui.util.ColorUtilKt.hexColorString;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.Rect;
@@ -118,7 +119,33 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     private final SkylineSurface mSkylineSurface = new SkylineSurface();
-    private final Runnable mRefreshSurface = this::invalidate;
+    private final Runnable mRefreshSurface = () -> {
+        if (mBackground != null) applyBaseColor();
+        invalidate();
+    };
+
+    /** Colors the card, with the transparency chosen in Skyline-Themes. */
+    private void applyBaseColor() {
+        int color = SkylineSurface.notificationColor(mTintColor, mNormalColor);
+        Drawable baseLayer = getBaseBackgroundLayer();
+        if (notificationRowTransparency()) {
+            ((GradientDrawable) baseLayer.mutate()).setColor(color);
+        } else {
+            baseLayer.mutate().setTintMode(PorterDuff.Mode.SRC_ATOP);
+            baseLayer.setTint(color);
+        }
+        if (mBackgroundBlurDrawable != null) {
+            mBackgroundBlurDrawable.setColor(color);
+        }
+    }
+
+    private void drawSkylineSurface(Canvas canvas, Rect bounds) {
+        int color = SkylineSurface.notificationColor(mTintColor, mNormalColor);
+        float opacity = Math.min(1f, Color.alpha(color) / (float) Math.max(1,
+                Color.alpha(mTintColor)));
+        mSkylineSurface.draw(canvas, bounds, mCornerRadii,
+                getResources().getDisplayMetrics().density, opacity);
+    }
 
     @Override
     protected void onAttachedToWindow() {
@@ -170,8 +197,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 mBackground.draw(canvas);
             }
             if (mBackgroundBlurDrawable != null || mBackground != null) {
-                mSkylineSurface.draw(canvas, backgroundBounds, mCornerRadii,
-                        getResources().getDisplayMetrics().density);
+                drawSkylineSurface(canvas, backgroundBounds);
             }
 
             canvas.restore();
@@ -266,8 +292,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             }
             drawable.setBounds(left, top, right, bottom);
             drawable.draw(canvas);
-            mSkylineSurface.draw(canvas, drawable.getBounds(), mCornerRadii,
-                    getResources().getDisplayMetrics().density);
+            drawSkylineSurface(canvas, drawable.getBounds());
         }
     }
 
@@ -375,7 +400,9 @@ public class NotificationBackgroundView extends View implements Dumpable,
                                 mBackgroundBlurDrawable.setXfermode(null);
                                 mBackgroundBlurDrawable.setCallback(
                                         NotificationBackgroundView.this);
-                                mBackgroundBlurDrawable.setColor(mNormalColor);
+                                mBackgroundBlurDrawable.setColor(
+                                        SkylineSurface.notificationColor(
+                                                mNormalColor, mNormalColor));
 
                                 updateBackgroundRadii();
                                 invalidate();
@@ -413,17 +440,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     public void setTint(int tintColor) {
-        Drawable baseLayer = getBaseBackgroundLayer();
-        if (notificationRowTransparency()) {
-            ((GradientDrawable) baseLayer.mutate()).setColor(tintColor);
-        } else {
-            baseLayer.mutate().setTintMode(PorterDuff.Mode.SRC_ATOP);
-            baseLayer.setTint(tintColor);
-        }
-        if (mBackgroundBlurDrawable != null) {
-            mBackgroundBlurDrawable.setColor(tintColor);
-        }
         mTintColor = tintColor;
+        applyBaseColor();
         setStatefulColors();
         invalidate();
     }
