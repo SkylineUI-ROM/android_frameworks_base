@@ -27,6 +27,7 @@ import android.graphics.Region;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.DisplayCutout;
+import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,9 +41,11 @@ import androidx.annotation.NonNull;
 
 import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.Gefingerpoken;
+import com.android.systemui.SkylineSurface;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector;
 import com.android.systemui.statusbar.phone.userswitcher.StatusBarUserSwitcherContainer;
+import com.android.systemui.statusbar.window.StatusBarWindowView;
 import com.android.systemui.user.ui.binder.StatusBarUserChipViewBinder;
 import com.android.systemui.user.ui.viewmodel.StatusBarUserChipViewModel;
 import com.android.systemui.util.leak.RotationUtils;
@@ -73,6 +76,10 @@ public class PhoneStatusBarView extends FrameLayout {
     private float mFontScale;
     private StatusBarLongPressGestureDetector mStatusBarLongPressGestureDetector;
     private final Region mTouchableRegion = Region.obtain();
+    @Nullable
+    private Rect mSkylineTouchableArea;
+    @Nullable
+    private GestureDetector mSkylineTapDetector;
 
     /**
      * Draw this many pixels into the left/right side of the cutout to optimally use the space
@@ -114,7 +121,59 @@ public class PhoneStatusBarView extends FrameLayout {
     /** Updates the status bar's touchable region. */
     public void updateTouchableRegion(Region touchableRegion) {
         mTouchableRegion.set(touchableRegion);
-        getViewRootImpl().setTouchableRegion(touchableRegion);
+        applyTouchableRegion();
+    }
+
+    /** Adds the second row of the status bar to the area that receives touches, or removes it. */
+    public void setSkylineTouchableArea(@Nullable Rect area) {
+        mSkylineTouchableArea = area;
+        applyTouchableRegion();
+    }
+
+    private void applyTouchableRegion() {
+        if (getViewRootImpl() == null) return;
+        if (mSkylineTouchableArea == null) {
+            getViewRootImpl().setTouchableRegion(mTouchableRegion);
+            return;
+        }
+        Region region = Region.obtain(mTouchableRegion);
+        region.union(mSkylineTouchableArea);
+        getViewRootImpl().setTouchableRegion(region);
+        region.recycle();
+    }
+
+    /**
+     * Follows the gesture for the second row: a tap that no chip or icon has used toggles it, and
+     * a drag, which opens the shade, folds it.
+     */
+    private boolean handleSkylineTap(MotionEvent event) {
+        if (SkylineSurface.secondBar() != SkylineSurface.SECOND_BAR_FOLDING
+                || !(getRootView() instanceof StatusBarWindowView)) {
+            return false;
+        }
+        if (mSkylineTapDetector == null) {
+            mSkylineTapDetector = new GestureDetector(mContext,
+                    new GestureDetector.SimpleOnGestureListener() {
+                        @Override
+                        public boolean onSingleTapUp(MotionEvent e) {
+                            if (getRootView() instanceof StatusBarWindowView window) {
+                                window.toggleSecondBar(PhoneStatusBarView.this);
+                            }
+                            return true;
+                        }
+
+                        @Override
+                        public boolean onScroll(MotionEvent down, MotionEvent move, float x,
+                                float y) {
+                            if (getRootView() instanceof StatusBarWindowView window) {
+                                window.foldSecondBar();
+                            }
+                            return false;
+                        }
+                    });
+        }
+        mSkylineTapDetector.onTouchEvent(event);
+        return true;
     }
 
     @Override
@@ -257,6 +316,7 @@ public class PhoneStatusBarView extends FrameLayout {
             return false;
         }
 
+        final boolean skylineTap = handleSkylineTap(event);
         if (mStatusBarLongPressGestureDetector != null && !Flags.scrollToTop()) {
             mStatusBarLongPressGestureDetector.handleTouch(event);
         }
@@ -274,7 +334,7 @@ public class PhoneStatusBarView extends FrameLayout {
             );
             return true;
         }
-        return mTouchEventHandler.onTouchEvent(event);
+        return mTouchEventHandler.onTouchEvent(event) || skylineTap;
     }
 
     @Override

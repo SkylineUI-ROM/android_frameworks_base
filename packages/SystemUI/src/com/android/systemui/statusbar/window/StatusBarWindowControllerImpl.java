@@ -128,6 +128,10 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
         mLaunchAnimationContainer = mStatusBarWindowView.findViewById(
                 R.id.status_bar_launch_animation_container);
         mLpChanged = new WindowManager.LayoutParams();
+        mStatusBarWindowView.setSkylineExtraHeightListener(height -> {
+            mCurrentState.mSkylineExtraHeight = height;
+            apply(mCurrentState);
+        });
 
         if (mBarHeight < 0) {
             mBarHeight = SystemBarUtils.getStatusBarHeight(mContext);
@@ -369,11 +373,13 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
 
     private void applyHeight(State state) {
         mLpChanged.height =
-                state.mIsLaunchAnimationRunning ? ViewGroup.LayoutParams.MATCH_PARENT : mBarHeight;
+                state.mIsLaunchAnimationRunning ? ViewGroup.LayoutParams.MATCH_PARENT
+                        : mBarHeight + state.mSkylineExtraHeight;
         for (int rot = Surface.ROTATION_0; rot <= Surface.ROTATION_270; rot++) {
             int height = SystemBarUtils.getStatusBarHeightForRotation(mContext, rot);
             mLpChanged.paramsForRotation[rot].height =
-                    state.mIsLaunchAnimationRunning ? ViewGroup.LayoutParams.MATCH_PARENT : height;
+                    state.mIsLaunchAnimationRunning ? ViewGroup.LayoutParams.MATCH_PARENT
+                            : height + state.mSkylineExtraHeight;
             // The status bar height could change at runtime if one display has a cutout while
             // another doesn't (like some foldables). It could also change when using debug cutouts.
             // So, we need to re-fetch the height and re-apply it to the insets each time to avoid
@@ -417,6 +423,8 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
         boolean mForceStatusBarVisible;
         boolean mIsLaunchAnimationRunning;
         boolean mOngoingProcessRequiresStatusBarVisible;
+        /** Room for the second row; the insets do not include it, so the apps do not move. */
+        int mSkylineExtraHeight;
     }
 
     private void applyForceStatusBarVisibleFlag(State state) {

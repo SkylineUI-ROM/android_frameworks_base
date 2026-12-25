@@ -57,6 +57,7 @@ import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.KeyguardUpdateMonitorCallback;
 import com.android.systemui.Dumpable;
 import com.android.systemui.Flags;
+import com.android.systemui.SkylineSurface;
 import com.android.systemui.animation.ShadeInterpolation;
 import com.android.systemui.bouncer.shared.constants.KeyguardBouncerConstants;
 import com.android.systemui.bouncer.ui.BouncerColors;
@@ -459,6 +460,7 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
         mScrimBehind = behindScrim;
         mScrimInFront = scrimInFront;
         updateThemeColors();
+        SkylineSurface.add(mContext, mSkylineListener);
         mNotificationsScrim.setScrimName(getScrimName(mNotificationsScrim));
         mScrimBehind.setScrimName(getScrimName(mScrimBehind));
         mScrimInFront.setScrimName(getScrimName(mScrimInFront));
@@ -1693,8 +1695,18 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
         return ShadeColors.notificationScrim(mContext, isBlurCurrentlySupported());
     }
 
+    private int mSkylinePanelColor;
+    private final Runnable mSkylineListener = () -> {
+        int color = getShadePanelColor();
+        if (color == mSkylinePanelColor) return;
+        mSkylinePanelColor = color;
+        for (ScrimState state : ScrimState.values()) state.setShadePanelColor(color);
+        if (mState != ScrimState.UNINITIALIZED) applyAndDispatchState();
+    };
+
     private int getShadePanelColor() {
-        return ShadeColors.shadePanel(mContext, isBlurCurrentlySupported(), true);
+        return SkylineSurface.panelColor(
+                ShadeColors.shadePanel(mContext, isBlurCurrentlySupported(), true));
     }
 
     private void onThemeChanged() {

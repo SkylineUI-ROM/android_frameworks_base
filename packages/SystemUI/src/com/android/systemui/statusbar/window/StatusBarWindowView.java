@@ -21,6 +21,7 @@ import static android.view.WindowInsets.Type.systemBars;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.view.DisplayCutout;
 import android.view.View;
@@ -30,8 +31,12 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.systemui.SkylineSurface;
 import com.android.systemui.compose.ComposeInitializer;
 import com.android.systemui.statusbar.data.repository.StatusBarConfigurationController;
+import com.android.systemui.statusbar.phone.PhoneStatusBarView;
+
+import java.util.function.IntConsumer;
 
 /**
  * Status bar view
@@ -48,6 +53,14 @@ public class StatusBarWindowView extends FrameLayout {
 
     @Nullable private StatusBarConfigurationController mConfigurationController;
 
+    @Nullable private IntConsumer mSkylineExtraHeight;
+    @Nullable private SkylineSecondBar mSecondBar;
+    @Nullable private PhoneStatusBarView mTappedBar;
+    private final Runnable mSkylineListener = () -> {
+        if (SkylineSurface.secondBar() != SkylineSurface.SECOND_BAR_FOLDING) foldSecondBar();
+        else if (mSecondBar != null) mSecondBar.updateBackground();
+    };
+
     public StatusBarWindowView(Context context, AttributeSet attrs) {
         super(context, attrs);
         setClipChildren(false);
@@ -58,6 +71,7 @@ public class StatusBarWindowView extends FrameLayout {
         super.onAttachedToWindow();
 
         ComposeInitializer.INSTANCE.onAttachedToWindow(this);
+        SkylineSurface.add(getContext(), mSkylineListener);
     }
 
     @Override
@@ -65,6 +79,36 @@ public class StatusBarWindowView extends FrameLayout {
         super.onDetachedFromWindow();
 
         ComposeInitializer.INSTANCE.onDetachedFromWindow(this);
+        SkylineSurface.remove(mSkylineListener);
+    }
+
+    void setSkylineExtraHeightListener(@NonNull IntConsumer listener) {
+        mSkylineExtraHeight = listener;
+    }
+
+    /** Opens or folds the second row after a tap on the status bar. */
+    public void toggleSecondBar(@NonNull PhoneStatusBarView bar) {
+        if (mSkylineExtraHeight == null) return;
+        mTappedBar = bar;
+        if (mSecondBar == null) {
+            mSecondBar = new SkylineSecondBar(getContext(), mSkylineExtraHeight,
+                    this::updateSecondBarRegion);
+            addView(mSecondBar, new LayoutParams(LayoutParams.MATCH_PARENT,
+                    LayoutParams.WRAP_CONTENT));
+            applyMargins();
+        }
+        mSecondBar.toggle();
+    }
+
+    /** Folds the second row at once, for example when the shade starts to open. */
+    public void foldSecondBar() {
+        if (mSecondBar != null) mSecondBar.fold(false);
+    }
+
+    private void updateSecondBarRegion() {
+        if (mTappedBar == null || mSecondBar == null) return;
+        Rect card = new Rect();
+        mTappedBar.setSkylineTouchableArea(mSecondBar.getCardBounds(card) ? card : null);
     }
 
     /**
@@ -78,6 +122,7 @@ public class StatusBarWindowView extends FrameLayout {
 
     @Override
     protected void onConfigurationChanged(Configuration newConfig) {
+        foldSecondBar();
         StatusBarConfigurationController configurationController = mConfigurationController;
         if (configurationController != null) {
             configurationController.onConfigurationChanged(newConfig);

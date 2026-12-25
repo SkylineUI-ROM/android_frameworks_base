@@ -17,4 +17,9 @@
     <string name="skylineui_private_gallery_failed">Could not move it</string>
     <!-- Title of the dialog that asks which launcher to use after a dirty install -->
     <string name="skylineui_home_choose_title">Choose your home app</string>
+    <!-- Second row of the status bar -->
+    <string name="skyline_second_bar_left">%1$s left</string>
+    <string name="skyline_second_bar_until_full">Full in %1$s</string>
+    <string name="skyline_second_bar_charging">Charging</string>
+    <string name="skyline_second_bar_full">Fully charged</string>
 </resources>

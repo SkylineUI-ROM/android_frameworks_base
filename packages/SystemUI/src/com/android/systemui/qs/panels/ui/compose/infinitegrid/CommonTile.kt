@@ -61,6 +61,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Stroke
+import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.systemui.SkylineSurface
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.paint
@@ -239,6 +240,20 @@ fun LargeTileLabels(
             )
         }
     }
+}
+
+/** Applies the transparency chosen in Skyline-Themes to the inactive tiles. */
+@Composable
+internal fun skylineTileBackground(color: Color): Color {
+    val context = LocalContext.current
+    var transparency by remember { mutableIntStateOf(SkylineSurface.tilesTransparency()) }
+    DisposableEffect(context) {
+        val listener = Runnable { transparency = SkylineSurface.tilesTransparency() }
+        SkylineSurface.add(context, listener)
+        onDispose { SkylineSurface.remove(listener) }
+    }
+    return if (transparency < 0 || color != LocalAndroidColorScheme.current.surfaceEffect1) color
+    else color.copy(alpha = 1f - transparency / 100f)
 }
 
 @Composable
