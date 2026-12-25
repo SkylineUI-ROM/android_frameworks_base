@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 SkylineUI
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="skylineui_private_gallery_title">Личная галерея</string>
+    <string name="skylineui_private_gallery_unlock">Разблокируйте, чтобы увидеть личные скриншоты и записи</string>
+    <string name="skylineui_private_gallery_empty">Личных скриншотов и записей пока нет</string>
+    <string name="skylineui_private_gallery_share">Поделиться</string>
+    <string name="skylineui_private_gallery_move">Переместить в галерею</string>
+    <string name="skylineui_private_gallery_delete">Удалить</string>
+    <string name="skylineui_private_gallery_close">Закрыть</string>
+    <string name="skylineui_private_gallery_delete_confirm">Удалить этот объект навсегда?</string>
+    <string name="skylineui_private_gallery_moved">Перемещено в галерею</string>
+    <string name="skylineui_private_gallery_failed">Не удалось переместить</string>
+    <string name="skylineui_home_choose_title">Выберите приложение главного экрана</string>
+    <string name="skyline_second_bar_left">Осталось %1$s</string>
+    <string name="skyline_second_bar_until_full">До полной: %1$s</string>
+    <string name="skyline_second_bar_charging">Зарядка</string>
+    <string name="skyline_second_bar_full">Заряжено полностью</string>
+</resources>

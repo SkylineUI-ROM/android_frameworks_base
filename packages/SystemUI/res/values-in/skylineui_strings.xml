@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 SkylineUI
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="skylineui_private_gallery_title">Galeri pribadi</string>
+    <string name="skylineui_private_gallery_unlock">Buka kunci untuk melihat screenshot dan rekaman pribadi</string>
+    <string name="skylineui_private_gallery_empty">Belum ada screenshot atau rekaman pribadi</string>
+    <string name="skylineui_private_gallery_share">Bagikan</string>
+    <string name="skylineui_private_gallery_move">Pindahkan ke galeri</string>
+    <string name="skylineui_private_gallery_delete">Hapus</string>
+    <string name="skylineui_private_gallery_close">Tutup</string>
+    <string name="skylineui_private_gallery_delete_confirm">Hapus item ini secara permanen?</string>
+    <string name="skylineui_private_gallery_moved">Dipindahkan ke galeri</string>
+    <string name="skylineui_private_gallery_failed">Tidak dapat memindahkannya</string>
+    <string name="skylineui_home_choose_title">Pilih aplikasi layar utama</string>
+    <string name="skyline_second_bar_left">Sisa %1$s</string>
+    <string name="skyline_second_bar_until_full">Penuh dalam %1$s</string>
+    <string name="skyline_second_bar_charging">Mengisi daya</string>
+    <string name="skyline_second_bar_full">Terisi penuh</string>
+</resources>

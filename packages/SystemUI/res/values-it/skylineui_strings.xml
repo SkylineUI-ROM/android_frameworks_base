@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 SkylineUI
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="skylineui_private_gallery_title">Galleria privata</string>
+    <string name="skylineui_private_gallery_unlock">Sblocca per vedere screenshot e registrazioni private</string>
+    <string name="skylineui_private_gallery_empty">Ancora nessuno screenshot o registrazione privata</string>
+    <string name="skylineui_private_gallery_share">Condividi</string>
+    <string name="skylineui_private_gallery_move">Sposta nella galleria</string>
+    <string name="skylineui_private_gallery_delete">Elimina</string>
+    <string name="skylineui_private_gallery_close">Chiudi</string>
+    <string name="skylineui_private_gallery_delete_confirm">Eliminare definitivamente questo elemento?</string>
+    <string name="skylineui_private_gallery_moved">Spostato nella galleria</string>
+    <string name="skylineui_private_gallery_failed">Impossibile spostarlo</string>
+    <string name="skylineui_home_choose_title">Scegli l’app Home</string>
+    <string name="skyline_second_bar_left">Restano %1$s</string>
+    <string name="skyline_second_bar_until_full">Completa tra %1$s</string>
+    <string name="skyline_second_bar_charging">In carica</string>
+    <string name="skyline_second_bar_full">Carica completa</string>
+</resources>
