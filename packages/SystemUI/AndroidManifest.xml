@@ -521,6 +521,13 @@
                   android:excludeFromRecents="true"
                   android:label="@string/skylineui_private_gallery_title" />
 
+        <!-- Lets the system gallery open the private gallery. It checks who calls it. -->
+        <activity android:name=".skylineui.PrivateGalleryOpenActivity"
+                  android:theme="@android:style/Theme.NoDisplay"
+                  android:process=":screenshot"
+                  android:exported="true"
+                  android:excludeFromRecents="true" />
+
         <!-- The private gallery in the share menu. It checks what the caller can read, and asks
              the user before doing anything. -->
         <activity android:name=".skylineui.PrivateGalleryAddActivity"
