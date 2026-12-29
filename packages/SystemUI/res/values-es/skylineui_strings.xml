@@ -5,8 +5,8 @@
 -->
 <resources>
     <string name="skylineui_private_gallery_title">Galería privada</string>
-    <string name="skylineui_private_gallery_unlock">Desbloquea para ver tus capturas y grabaciones privadas</string>
-    <string name="skylineui_private_gallery_empty">Todavía no hay capturas ni grabaciones privadas</string>
+    <string name="skylineui_private_gallery_unlock">Desbloquea para ver tus elementos privados</string>
+    <string name="skylineui_private_gallery_empty">Todavía no hay elementos privados. Haz capturas de las apps que elegiste, o comparte fotos y videos con la galería privada.</string>
     <string name="skylineui_private_gallery_share">Compartir</string>
     <string name="skylineui_private_gallery_move">Mover a la galería</string>
     <string name="skylineui_private_gallery_delete">Borrar</string>
@@ -14,6 +14,17 @@
     <string name="skylineui_private_gallery_delete_confirm">¿Borrar este elemento para siempre?</string>
     <string name="skylineui_private_gallery_moved">Movido a la galería</string>
     <string name="skylineui_private_gallery_failed">No se pudo mover</string>
+    <string name="skylineui_private_gallery_add_title">Añadir a la galería privada</string>
+    <string name="skylineui_private_gallery_add_message">Elementos: %1$d\n\nSe guardan solo en este teléfono. Si lo restableces de fábrica, se borran.</string>
+    <string name="skylineui_private_gallery_add">Añadir</string>
+    <string name="skylineui_private_gallery_adding">Añadiendo %1$d de %2$d…</string>
+    <string name="skylineui_private_gallery_add_failed">No se pudieron añadir algunos elementos</string>
+    <string name="skylineui_private_gallery_add_kept">Añadido. Los originales siguen en tu galería.</string>
+    <string name="skylineui_private_gallery_originals_title">¿Borrar los originales?</string>
+    <string name="skylineui_private_gallery_originals_message">Las copias privadas están listas. Elementos que se borrarán para siempre de tu galería y de las demás apps: %1$d</string>
+    <string name="skylineui_private_gallery_originals_keep">Conservar</string>
+    <string name="skylineui_private_gallery_originals_deleted">Originales borrados</string>
+    <string name="skylineui_private_gallery_originals_failed">No se pudieron borrar algunos originales</string>
     <!-- Title of the dialog that asks which launcher to use after a dirty install -->
     <string name="skylineui_home_choose_title">Elige la app de inicio</string>
     <!-- Second row of the status bar -->

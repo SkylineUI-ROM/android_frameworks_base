@@ -5,8 +5,8 @@
 -->
 <resources>
     <string name="skylineui_private_gallery_title">Личная галерея</string>
-    <string name="skylineui_private_gallery_unlock">Разблокируйте, чтобы увидеть личные скриншоты и записи</string>
-    <string name="skylineui_private_gallery_empty">Личных скриншотов и записей пока нет</string>
+    <string name="skylineui_private_gallery_unlock">Разблокируйте, чтобы увидеть личные файлы</string>
+    <string name="skylineui_private_gallery_empty">Личных файлов пока нет. Делайте скриншоты выбранных приложений или отправляйте фото и видео в личную галерею через меню «Поделиться».</string>
     <string name="skylineui_private_gallery_share">Поделиться</string>
     <string name="skylineui_private_gallery_move">Переместить в галерею</string>
     <string name="skylineui_private_gallery_delete">Удалить</string>
@@ -14,6 +14,17 @@
     <string name="skylineui_private_gallery_delete_confirm">Удалить этот объект навсегда?</string>
     <string name="skylineui_private_gallery_moved">Перемещено в галерею</string>
     <string name="skylineui_private_gallery_failed">Не удалось переместить</string>
+    <string name="skylineui_private_gallery_add_title">Добавить в личную галерею</string>
+    <string name="skylineui_private_gallery_add_message">Файлов: %1$d\n\nОни хранятся только на этом телефоне. При сбросе настроек они удаляются.</string>
+    <string name="skylineui_private_gallery_add">Добавить</string>
+    <string name="skylineui_private_gallery_adding">Добавление: %1$d из %2$d…</string>
+    <string name="skylineui_private_gallery_add_failed">Некоторые файлы не удалось добавить</string>
+    <string name="skylineui_private_gallery_add_kept">Добавлено. Оригиналы остались в галерее.</string>
+    <string name="skylineui_private_gallery_originals_title">Удалить оригиналы?</string>
+    <string name="skylineui_private_gallery_originals_message">Личные копии готовы. Файлов, которые будут навсегда удалены из галереи и всех других приложений: %1$d</string>
+    <string name="skylineui_private_gallery_originals_keep">Оставить</string>
+    <string name="skylineui_private_gallery_originals_deleted">Оригиналы удалены</string>
+    <string name="skylineui_private_gallery_originals_failed">Некоторые оригиналы не удалось удалить</string>
     <string name="skylineui_home_choose_title">Выберите приложение главного экрана</string>
     <string name="skyline_second_bar_left">Осталось %1$s</string>
     <string name="skyline_second_bar_until_full">До полной: %1$s</string>

@@ -5,8 +5,8 @@
 -->
 <resources>
     <string name="skylineui_private_gallery_title">Galeria privada</string>
-    <string name="skylineui_private_gallery_unlock">Desbloqueie para ver suas capturas e gravações privadas</string>
-    <string name="skylineui_private_gallery_empty">Ainda não há capturas nem gravações privadas</string>
+    <string name="skylineui_private_gallery_unlock">Desbloqueie para ver seus itens privados</string>
+    <string name="skylineui_private_gallery_empty">Ainda não há itens privados. Faça capturas dos apps escolhidos ou compartilhe fotos e vídeos com a galeria privada.</string>
     <string name="skylineui_private_gallery_share">Compartilhar</string>
     <string name="skylineui_private_gallery_move">Mover para a galeria</string>
     <string name="skylineui_private_gallery_delete">Excluir</string>
@@ -14,6 +14,17 @@
     <string name="skylineui_private_gallery_delete_confirm">Excluir este item definitivamente?</string>
     <string name="skylineui_private_gallery_moved">Movido para a galeria</string>
     <string name="skylineui_private_gallery_failed">Não foi possível mover</string>
+    <string name="skylineui_private_gallery_add_title">Adicionar à galeria privada</string>
+    <string name="skylineui_private_gallery_add_message">Itens: %1$d\n\nEles ficam só neste celular. A redefinição para a configuração original os exclui.</string>
+    <string name="skylineui_private_gallery_add">Adicionar</string>
+    <string name="skylineui_private_gallery_adding">Adicionando %1$d de %2$d…</string>
+    <string name="skylineui_private_gallery_add_failed">Não foi possível adicionar alguns itens</string>
+    <string name="skylineui_private_gallery_add_kept">Adicionado. Os originais continuam na sua galeria.</string>
+    <string name="skylineui_private_gallery_originals_title">Excluir os originais?</string>
+    <string name="skylineui_private_gallery_originals_message">As cópias privadas estão prontas. Itens que serão excluídos para sempre da sua galeria e de todos os outros apps: %1$d</string>
+    <string name="skylineui_private_gallery_originals_keep">Manter</string>
+    <string name="skylineui_private_gallery_originals_deleted">Originais excluídos</string>
+    <string name="skylineui_private_gallery_originals_failed">Não foi possível excluir alguns originais</string>
     <string name="skylineui_home_choose_title">Escolha seu app de início</string>
     <string name="skyline_second_bar_left">Restam %1$s</string>
     <string name="skyline_second_bar_until_full">Completa em %1$s</string>

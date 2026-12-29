@@ -7,12 +7,13 @@ package com.android.systemui.skylineui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.ImageDecoder;
 import android.hardware.biometrics.BiometricManager.Authenticators;
 import android.hardware.biometrics.BiometricPrompt;
 import android.media.ThumbnailUtils;
@@ -44,6 +45,7 @@ import com.android.systemui.res.R;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
@@ -249,10 +251,30 @@ public class PrivateGalleryActivity extends Activity {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(android.content.ClipData.newRawUri(null, uri));
         startActivity(Intent.createChooser(send, null)
+                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {
+                        new ComponentName(this, PrivateGalleryAddActivity.class)})
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
     }
 
-    /** Copies the item to Pictures/Screenshots or Movies and removes the private copy. */
+    /** Where an item goes in shared storage. Added items return to where they were. */
+    private static String targetPath(File file, boolean video) {
+        String path = PrivateGallery.getOriginalPath(file);
+        if (path != null) {
+            // MediaStore only takes photos and videos in these directories.
+            String top = path.split(File.separator)[0];
+            if (Environment.DIRECTORY_DCIM.equals(top)
+                    || Environment.DIRECTORY_PICTURES.equals(top)
+                    || (video && Environment.DIRECTORY_MOVIES.equals(top))) {
+                return path;
+            }
+        }
+        if (video) return Environment.DIRECTORY_MOVIES;
+        return PrivateGallery.isAdded(file) ? Environment.DIRECTORY_PICTURES
+                : Environment.DIRECTORY_PICTURES + File.separator
+                        + Environment.DIRECTORY_SCREENSHOTS;
+    }
+
+    /** Copies the item to shared storage and removes the private copy. */
     private void moveToGallery(File file, Runnable after) {
         mExecutor.execute(() -> {
             boolean video = PrivateGallery.isVideo(file);
@@ -260,10 +282,7 @@ public class PrivateGalleryActivity extends Activity {
             ContentValues values = new ContentValues();
             values.put(MediaStore.MediaColumns.DISPLAY_NAME, file.getName());
             values.put(MediaStore.MediaColumns.MIME_TYPE, PrivateGallery.mimeType(file));
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH, video
-                    ? Environment.DIRECTORY_MOVIES
-                    : Environment.DIRECTORY_PICTURES + File.separator
-                            + Environment.DIRECTORY_SCREENSHOTS);
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, targetPath(file, video));
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
             Uri collection = video
                     ? MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -309,7 +328,7 @@ public class PrivateGalleryActivity extends Activity {
     }
 
     private Bitmap thumbnail(File file, int size) {
-        Bitmap cached = mThumbs.get(file.getName());
+        Bitmap cached = mThumbs.get(file.getPath());
         if (cached != null) return cached;
         Bitmap bitmap = null;
         try {
@@ -319,20 +338,20 @@ public class PrivateGalleryActivity extends Activity {
         } catch (Exception e) {
             Log.w(TAG, "No thumbnail for " + file.getName(), e);
         }
-        if (bitmap != null) mThumbs.put(file.getName(), bitmap);
+        if (bitmap != null) mThumbs.put(file.getPath(), bitmap);
         return bitmap;
     }
 
     private static Bitmap decodeScaled(File file, int targetWidth) {
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = 1;
-        while (bounds.outWidth / (options.inSampleSize * 2) >= targetWidth) {
-            options.inSampleSize *= 2;
+        try {
+            // Unlike BitmapFactory, this turns the photos of the camera the right way up.
+            return ImageDecoder.decodeBitmap(ImageDecoder.createSource(file),
+                    (decoder, info, source) -> decoder.setTargetSampleSize(
+                            Math.max(1, info.getSize().getWidth() / targetWidth)));
+        } catch (IOException e) {
+            Log.w(TAG, "Could not decode " + file.getName(), e);
+            return null;
         }
-        return BitmapFactory.decodeFile(file.getAbsolutePath(), options);
     }
 
     private int dp(int value) {
@@ -364,14 +383,14 @@ public class PrivateGalleryActivity extends Activity {
             view.setScaleType(ImageView.ScaleType.CENTER_CROP);
             view.setBackgroundColor(0xFF202124);
             File file = mFiles.get(position);
-            view.setTag(file.getName());
-            Bitmap cached = mThumbs.get(file.getName());
+            view.setTag(file.getPath());
+            Bitmap cached = mThumbs.get(file.getPath());
             view.setImageBitmap(cached);
             if (cached == null) {
                 mExecutor.execute(() -> {
                     Bitmap bitmap = thumbnail(file, size);
                     mMainHandler.post(() -> {
-                        if (file.getName().equals(view.getTag())) view.setImageBitmap(bitmap);
+                        if (file.getPath().equals(view.getTag())) view.setImageBitmap(bitmap);
                     });
                 });
             }

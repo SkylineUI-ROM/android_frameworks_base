@@ -5,8 +5,8 @@
 -->
 <resources>
     <string name="skylineui_private_gallery_title">Galeri pribadi</string>
-    <string name="skylineui_private_gallery_unlock">Buka kunci untuk melihat screenshot dan rekaman pribadi</string>
-    <string name="skylineui_private_gallery_empty">Belum ada screenshot atau rekaman pribadi</string>
+    <string name="skylineui_private_gallery_unlock">Buka kunci untuk melihat item pribadi</string>
+    <string name="skylineui_private_gallery_empty">Belum ada item pribadi. Ambil screenshot dari aplikasi yang Anda pilih, atau bagikan foto dan video ke galeri pribadi.</string>
     <string name="skylineui_private_gallery_share">Bagikan</string>
     <string name="skylineui_private_gallery_move">Pindahkan ke galeri</string>
     <string name="skylineui_private_gallery_delete">Hapus</string>
@@ -14,6 +14,17 @@
     <string name="skylineui_private_gallery_delete_confirm">Hapus item ini secara permanen?</string>
     <string name="skylineui_private_gallery_moved">Dipindahkan ke galeri</string>
     <string name="skylineui_private_gallery_failed">Tidak dapat memindahkannya</string>
+    <string name="skylineui_private_gallery_add_title">Tambahkan ke galeri pribadi</string>
+    <string name="skylineui_private_gallery_add_message">Item: %1$d\n\nHanya disimpan di ponsel ini. Reset ke setelan pabrik akan menghapusnya.</string>
+    <string name="skylineui_private_gallery_add">Tambahkan</string>
+    <string name="skylineui_private_gallery_adding">Menambahkan %1$d dari %2$d…</string>
+    <string name="skylineui_private_gallery_add_failed">Beberapa item tidak dapat ditambahkan</string>
+    <string name="skylineui_private_gallery_add_kept">Ditambahkan. File asli masih ada di galeri Anda.</string>
+    <string name="skylineui_private_gallery_originals_title">Hapus file asli?</string>
+    <string name="skylineui_private_gallery_originals_message">Salinan pribadi sudah siap. Item yang akan dihapus permanen dari galeri dan semua aplikasi lain: %1$d</string>
+    <string name="skylineui_private_gallery_originals_keep">Simpan</string>
+    <string name="skylineui_private_gallery_originals_deleted">File asli dihapus</string>
+    <string name="skylineui_private_gallery_originals_failed">Beberapa file asli tidak dapat dihapus</string>
     <string name="skylineui_home_choose_title">Pilih aplikasi layar utama</string>
     <string name="skyline_second_bar_left">Sisa %1$s</string>
     <string name="skyline_second_bar_until_full">Penuh dalam %1$s</string>

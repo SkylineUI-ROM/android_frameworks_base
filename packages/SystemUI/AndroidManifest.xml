@@ -32,6 +32,8 @@
     <uses-permission android:name="android.permission.STORAGE_INTERNAL" />
     <uses-permission android:name="android.permission.WRITE_MEDIA_STORAGE" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- Keep the location of the photos added to the SkylineUI Lab private gallery -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <uses-permission android:name="android.permission.INJECT_EVENTS" />
@@ -518,6 +520,25 @@
                   android:taskAffinity="com.android.systemui.privategallery"
                   android:excludeFromRecents="true"
                   android:label="@string/skylineui_private_gallery_title" />
+
+        <!-- The private gallery in the share menu. It checks what the caller can read, and asks
+             the user before doing anything. -->
+        <activity android:name=".skylineui.PrivateGalleryAddActivity"
+                  android:theme="@style/Theme.SkylineUI.PrivateGalleryAdd"
+                  android:process=":screenshot"
+                  android:exported="true"
+                  android:excludeFromRecents="true"
+                  android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|locale|navigation|uiMode"
+                  android:icon="@drawable/skylineui_ic_private_gallery"
+                  android:label="@string/skylineui_private_gallery_title">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+        </activity>
 
         <activity android:name=".screenshot.scroll.LongScreenshotActivity"
                   android:theme="@style/LongScreenshotActivity"

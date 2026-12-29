@@ -5,8 +5,8 @@
 -->
 <resources>
     <string name="skylineui_private_gallery_title">Private Galerie</string>
-    <string name="skylineui_private_gallery_unlock">Entsperren, um private Screenshots und Aufnahmen zu sehen</string>
-    <string name="skylineui_private_gallery_empty">Noch keine privaten Screenshots oder Aufnahmen</string>
+    <string name="skylineui_private_gallery_unlock">Entsperren, um private Elemente zu sehen</string>
+    <string name="skylineui_private_gallery_empty">Noch keine privaten Elemente. Mache Screenshots der ausgewählten Apps oder teile Fotos und Videos mit der privaten Galerie.</string>
     <string name="skylineui_private_gallery_share">Teilen</string>
     <string name="skylineui_private_gallery_move">In die Galerie verschieben</string>
     <string name="skylineui_private_gallery_delete">Löschen</string>
@@ -14,6 +14,17 @@
     <string name="skylineui_private_gallery_delete_confirm">Dieses Element endgültig löschen?</string>
     <string name="skylineui_private_gallery_moved">In die Galerie verschoben</string>
     <string name="skylineui_private_gallery_failed">Verschieben nicht möglich</string>
+    <string name="skylineui_private_gallery_add_title">Zur privaten Galerie hinzufügen</string>
+    <string name="skylineui_private_gallery_add_message">Elemente: %1$d\n\nSie werden nur auf diesem Telefon gespeichert. Beim Zurücksetzen auf Werkseinstellungen werden sie gelöscht.</string>
+    <string name="skylineui_private_gallery_add">Hinzufügen</string>
+    <string name="skylineui_private_gallery_adding">%1$d von %2$d wird hinzugefügt…</string>
+    <string name="skylineui_private_gallery_add_failed">Einige Elemente konnten nicht hinzugefügt werden</string>
+    <string name="skylineui_private_gallery_add_kept">Hinzugefügt. Die Originale sind noch in deiner Galerie.</string>
+    <string name="skylineui_private_gallery_originals_title">Originale löschen?</string>
+    <string name="skylineui_private_gallery_originals_message">Die privaten Kopien sind fertig. Elemente, die endgültig aus deiner Galerie und allen anderen Apps gelöscht werden: %1$d</string>
+    <string name="skylineui_private_gallery_originals_keep">Behalten</string>
+    <string name="skylineui_private_gallery_originals_deleted">Originale gelöscht</string>
+    <string name="skylineui_private_gallery_originals_failed">Einige Originale konnten nicht gelöscht werden</string>
     <string name="skylineui_home_choose_title">Start-App auswählen</string>
     <string name="skyline_second_bar_left">Noch %1$s</string>
     <string name="skyline_second_bar_until_full">Voll in %1$s</string>
