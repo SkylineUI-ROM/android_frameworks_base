@@ -89,8 +89,10 @@ public class PrivateGalleryAddActivity extends Activity {
             Log.w(TAG, "Could not read the shared items", e);
         }
         ClipData clip = intent.getClipData();
-        for (int i = 0; uris.isEmpty() && clip != null && i < clip.getItemCount(); i++) {
-            uris.add(clip.getItemAt(i).getUri());
+        if (uris.isEmpty() && clip != null) {
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                uris.add(clip.getItemAt(i).getUri());
+            }
         }
         int caller = getLaunchedFromUid();
         uris.removeIf(uri -> !canRead(uri, caller));
