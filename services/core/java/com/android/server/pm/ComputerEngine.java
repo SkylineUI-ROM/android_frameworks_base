@@ -3444,67 +3444,39 @@ public class ComputerEngine implements Computer {
                     }
 
                     // Okay we found a previously set preferred or last chosen app.
-                    // If the result set is different from when this
-                    // was created, and is not a subset of the preferred set, we need to
-                    // clear it and re-ask the user their preference, if we're looking for
-                    // an "always" type entry.
-
-                    if (always
-                            && !pa.mPref.sameSet(query, excludeSetupWizardHomeActivity, userId)) {
-                        if (pa.mPref.isSuperset(query, excludeSetupWizardHomeActivity)) {
-                            if (allowSetMutation) {
-                                // some components of the set are no longer present in
-                                // the query, but the preferred activity can still be reused
-                                if (DEBUG_PREFERRED) {
-                                    Slog.i(TAG, "Result set changed, but PreferredActivity"
-                                            + " is still valid as only non-preferred"
-                                            + " components were removed for " + intent
-                                            + " type " + resolvedType);
-                                }
-                                // remove obsolete components and re-add the up-to-date
-                                // filter
-                                PreferredActivity freshPa = new PreferredActivity(pa,
-                                        pa.mPref.mMatch,
-                                        pa.mPref.discardObsoleteComponents(query),
-                                        pa.mPref.mComponent,
-                                        pa.mPref.mAlways);
-                                pir.removeFilter(pa);
-                                pir.addFilter(this, freshPa);
-                                result.mChanged = true;
-                            } else {
-                                if (DEBUG_PREFERRED) {
-                                    Slog.i(TAG, "Do not remove preferred activity");
-                                }
-                            }
-                        } else {
-                            final boolean isHomeActivity = ACTION_MAIN.equals(intent.getAction())
-                                    && intent.hasCategory(CATEGORY_HOME);
-                            if (!isHomeActivity) {
-                                // Don't reset the preferred activity just for the home intent, we
-                                // should respect the default home app even though there any new
-                                // home activity is enabled.
-                                if (allowSetMutation) {
-                                    Slog.i(TAG,
-                                            "Result set changed, dropping preferred activity "
-                                                    + "for " + intent + " type "
-                                                    + resolvedType);
-                                    if (DEBUG_PREFERRED) {
-                                        Slog.v(TAG,
-                                                "Removing preferred activity since set changed "
-                                                        + pa.mPref.mComponent);
-                                    }
-                                    pir.removeFilter(pa);
-                                    // Re-add the filter as a "last chosen" entry (!always)
-                                    PreferredActivity lastChosen = new PreferredActivity(
-                                            pa, pa.mPref.mMatch, null, pa.mPref.mComponent,
-                                            false);
-                                    pir.addFilter(this, lastChosen);
-                                    result.mChanged = true;
-                                }
-                                result.mPreferredResolveInfo = null;
-                                return result;
-                            }
+                    // If the result set has components that were not there when this was
+                    // created, we need to re-ask the user their preference, if we're looking
+                    // for an "always" type entry.
+                    //
+                    // Do not touch the entry here. The saved set belongs to the intent the
+                    // user was asked about, and this one may just be narrower or wider (think
+                    // of "image/gif", "image/jpeg" and "image/*"), so a different result does
+                    // not mean that apps have come or gone. Besides, this is a snapshot: a
+                    // change made to it never reaches the real settings, but it does stay
+                    // around until they change.
+                    final boolean isHomeActivity = ACTION_MAIN.equals(intent.getAction())
+                            && intent.hasCategory(CATEGORY_HOME);
+                    // We should respect the default home app even though there is any new home
+                    // activity enabled.
+                    if (always && !isHomeActivity
+                            && !pa.mPref.sameSet(query, excludeSetupWizardHomeActivity, userId)
+                            && !pa.mPref.isSuperset(query, excludeSetupWizardHomeActivity)) {
+                        if (DEBUG_PREFERRED || debug) {
+                            Slog.v(TAG, "Result set changed, skipping preferred activity "
+                                    + pa.mPref.mComponent + " for " + intent + " type "
+                                    + resolvedType);
                         }
+                        // Another entry may have been saved for this very intent.
+                        break;
+                    }
+
+                    // The last chosen app is the one picked with "just once". Fall back to an
+                    // "always" one only if there is none.
+                    if (!always && pa.mPref.mAlways) {
+                        if (result.mPreferredResolveInfo == null) {
+                            result.mPreferredResolveInfo = ri;
+                        }
+                        break;
                     }
 
                     // Yay! Either the set matched or we're looking for the last chosen

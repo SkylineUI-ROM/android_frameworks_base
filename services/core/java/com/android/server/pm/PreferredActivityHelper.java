@@ -732,15 +732,27 @@ final class PreferredActivityHelper {
                     + " activity=" + activity);
             filter.dump(new PrintStreamPrinter(System.out), "    ");
         }
+        mPm.mContext.enforceCallingOrSelfPermission(
+                android.Manifest.permission.SET_PREFERRED_APPLICATIONS, null);
         intent.setComponent(null);
-        final List<ResolveInfo> query = snapshot.queryIntentActivitiesInternal(intent,
-                resolvedType, flags, userId);
-        // Find any earlier preferred or last chosen entries and nuke them
-        findPreferredActivityNotLocked(snapshot, intent, resolvedType, flags, query, false, true,
-                false, userId);
+        final Intent resolveIntent = PackageManagerServiceUtils.updateIntentForResolve(intent);
+        // Find any earlier last chosen entries and nuke them. This has to be done on the live
+        // settings: whatever is removed from a snapshot is back in the next one, and the oldest
+        // entry would be offered forever.
+        synchronized (mPm.mLock) {
+            final PreferredIntentResolver pir = mPm.mSettings.editPreferredActivitiesLPw(userId);
+            final List<PreferredActivity> earlier = pir.queryIntent(snapshot, resolveIntent,
+                    resolvedType, (flags & PackageManager.MATCH_DEFAULT_ONLY) != 0, userId);
+            for (int i = earlier != null ? earlier.size() - 1 : -1; i >= 0; i--) {
+                final PreferredActivity pa = earlier.get(i);
+                if (!pa.mPref.mAlways) {
+                    pir.removeFilter(pa);
+                }
+            }
+        }
         // Add the new activity as the last chosen for this filter
         addPreferredActivity(snapshot, filter, match, null, activity, false, userId,
-                "Setting last chosen", false);
+                "Setting last chosen", true);
     }
 
     public ResolveInfo getLastChosenActivity(@NonNull Computer snapshot, Intent intent,
